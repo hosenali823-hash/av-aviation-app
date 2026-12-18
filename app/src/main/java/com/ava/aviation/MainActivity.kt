@@ -103,7 +103,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(shape = RoundedCornerShape(24.dp), color = primary, modifier = Modifier.size(82.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size(44.dp)) } }
-                    Spacer(Modifier.height(16.dp)); Text("AV Aviation", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = primary); Text(localized("sign_in_subtitle", "Sign in to continue"), color = Color.Gray)
+                    Spacer(Modifier.height(16.dp)); Text(appName, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = primary); Text(localized("sign_in_subtitle", "Sign in to continue"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(26.dp))
                     OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text(localized("username", "Username")) }, singleLine = true, leadingIcon = { Icon(Icons.Default.Person, null) })
                     Spacer(Modifier.height(10.dp))
@@ -135,7 +135,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         else -> SettingsScreen(language) { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }
                     }
                 }
-                NavigationBar(containerColor = Color.White) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     listOf("Home", "Services", "Updates", "Profile", "Settings").forEach { item ->
                         val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Updates" -> Icons.Default.Article; "Profile" -> Icons.Default.Person; else -> Icons.Default.Settings }
                         NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = { Icon(icon, null) }, label = { Text(uiText(content, "nav_" + item.lowercase(), item)) })
@@ -220,7 +220,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                             Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(8.dp))
                             Text(uiText(content, "profile_view_digital_id", "View Digital ID"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Icon(Icons.Default.OpenInFull, null, tint = Color.Gray)
+                            Icon(Icons.Default.OpenInFull, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -325,7 +325,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 @Composable private fun ServiceCard(title: String, subtitle: String, onClick: () -> Unit) {
     Surface(onClick = onClick, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(15.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.FlightTakeoff, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(13.dp)); Column { Text(title, fontWeight = FontWeight.SemiBold); if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray) } }
 }
-@Composable private fun InfoCard(title: String, body: String) { Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(15.dp)) { Text(title, fontWeight = FontWeight.SemiBold); if (body.isNotBlank()) { Spacer(Modifier.height(4.dp)); Text(body, color = Color(0xFF687887), fontSize = 13.sp) } } } }
+@Composable private fun InfoCard(title: String, body: String) { Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(15.dp)) { Text(title, fontWeight = FontWeight.SemiBold); if (body.isNotBlank()) { Spacer(Modifier.height(4.dp)); Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) } } } }
 private fun flatten(value: Any?): List<Pair<String,String>> {
     val out = mutableListOf<Pair<String,String>>()
     when (value) {
