@@ -325,7 +325,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val details = profile.optJSONObject("details") ?: JSONObject()
     val company = root.optJSONObject("company") ?: JSONObject()
     val companyName = if (appLanguage == "ar") company.optString("name_ar").ifBlank { company.optString("name_en") } else company.optString("name_en").ifBlank { company.optString("name_ar") }
-    val companyRegistration = company.optString("registration_number")
+    val companyRegistration = if (appLanguage == "ar") company.optString("registration_number_ar").ifBlank { company.optString("registration_number") } else company.optString("registration_number").ifBlank { company.optString("registration_number_ar") }
     val digitalNationality = localizedDocumentValue(residentId, "nationality").ifBlank { details.optString("nationality") }
     var showDigitalId by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().background(profileBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(profileSectionSpacing.dp)) {
