@@ -159,13 +159,20 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         else -> SettingsScreen(language, content) { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }
                     }
                 }
+                val allNavTabs = listOf("Home", "Services", "Family", "Worker", "Other")
+                val visibleNavTabs = design.optJSONArray("nav_visibility")?.let { arr ->
+                    (0 until arr.length()).map { arr.optString(it) }.filter { it in allNavTabs }.toSet()
+                } ?: allNavTabs.toSet()
+                val orderedNavTabs = (design.optJSONArray("nav_order")?.let { arr ->
+                    (0 until arr.length()).map { arr.optString(it) }.filter { it in allNavTabs }.distinct()
+                }?.takeIf { it.isNotEmpty() } ?: allNavTabs).filter { it in visibleNavTabs }.ifEmpty { listOf("Home") }
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.primary,
                     tonalElevation = 4.dp,
                     modifier = Modifier.height(76.dp)
                 ) {
-                    (design.optJSONArray("nav_order")?.let { arr -> (0 until arr.length()).map { arr.optString(it) }.filter { it in listOf("Home", "Services", "Family", "Worker", "Other") }.distinct() }?.takeIf { it.isNotEmpty() } ?: listOf("Home", "Services", "Family", "Worker", "Other")).forEach { item ->
+                    orderedNavTabs.forEach { item ->
                         val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Family" -> Icons.Default.FamilyRestroom; "Worker" -> Icons.Default.Work; else -> Icons.Default.MoreHoriz }
                         val archiveIcon = when (item) { "Home" -> "Lg"; "Services" -> "Gv"; "Family" -> "KH"; "Worker" -> "HO"; else -> null }
                         NavigationBarItem(
