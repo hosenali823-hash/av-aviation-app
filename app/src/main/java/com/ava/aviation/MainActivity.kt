@@ -310,6 +310,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         Spacer(Modifier.height(12.dp))
         if (rows.isEmpty()) {
             InfoCard(uiText(content, "empty_state_title", "Nothing to show yet"), uiText(content, emptyKey, "No published items yet. Add content in Generator."))
+        } else if (emptyKey == "services_empty") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                rows.take(60).chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f)) { selected = pair[0] }
+                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f)) { selected = pair[1] }
+                        else Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(rows) { row ->
@@ -319,9 +329,9 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(row.first, fontWeight = FontWeight.SemiBold)
-                                if (row.second.isNotBlank()) Text(row.second, color = Color.Gray, fontSize = 12.sp, maxLines = 2)
+                                if (row.second.isNotBlank()) Text(row.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 2)
                             }
-                            Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                            Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
