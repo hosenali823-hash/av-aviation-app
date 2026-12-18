@@ -274,6 +274,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val documentCardPadding = profileSettings.optString("document_card_padding").toFloatOrNull()?.coerceIn(4f, 40f) ?: 15f
     val digitalIdRadius = profileSettings.optString("digital_id_radius").toFloatOrNull()?.coerceIn(0f, 48f) ?: 18f
     val digitalIdPadding = profileSettings.optString("digital_id_padding").toFloatOrNull()?.coerceIn(4f, 40f) ?: 16f
+    val profileCardWidth = (profileSettings.optString("profile_card_width").toFloatOrNull() ?: 100f).coerceIn(50f, 100f) / 100f
+    val profileCardMinHeight = profileSettings.optString("profile_card_min_height").toFloatOrNull()?.coerceIn(0f, 500f) ?: 0f
+    val documentCardWidth = (profileSettings.optString("document_card_width").toFloatOrNull() ?: 100f).coerceIn(50f, 100f) / 100f
+    val documentImageHeight = profileSettings.optString("document_image_height").toFloatOrNull()?.coerceIn(80f, 360f) ?: 220f
+    val digitalIdWidth = (profileSettings.optString("digital_id_width").toFloatOrNull() ?: 100f).coerceIn(50f, 100f) / 100f
+    val documentFieldColumns = profileSettings.optString("document_field_columns").toIntOrNull()?.coerceIn(1, 3) ?: 2
     val contentAlignment = when (profileSettings.optString("profile_content_alignment", "center").lowercase()) {
         "start" -> Alignment.Start
         "end" -> Alignment.End
@@ -299,7 +305,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     LazyColumn(Modifier.fillMaxSize().background(profileBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(uiText(content, "profile_title", "Profile"), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         item {
-            Surface(color = profileCardColor, shape = RoundedCornerShape(profileCardRadius.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = profileCardColor, shape = RoundedCornerShape(profileCardRadius.dp), modifier = Modifier.fillMaxWidth().wrapContentWidth(contentAlignment).fillMaxWidth(profileCardWidth).heightIn(min = profileCardMinHeight.dp)) {
                 Column(Modifier.fillMaxWidth().padding(profileCardPadding.dp), horizontalAlignment = contentAlignment) {
                     if (profileSettings.optBoolean("show_profile_photo", true)) Surface(color = Color.White.copy(alpha = .18f), shape = RoundedCornerShape(64.dp), modifier = Modifier.align(photoAlignment).size(profilePhotoSize.dp)) {
                         Box(contentAlignment = Alignment.Center) {
@@ -329,7 +335,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         profileOrder.forEach { section ->
             when (section) {
                 "passport" -> if (profileSettings.optBoolean("show_passport", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding)
+                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight)
                 }
                 "resident_id" -> if (profileSettings.optBoolean("show_resident_id", true)) item {
                     DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding)
@@ -349,7 +355,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     Spacer(Modifier.height(8.dp))
                     Surface(onClick = { showDigitalId = true }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 2.dp) {
                         Column(Modifier.padding(16.dp)) {
-                            DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth(), digitalIdColor, digitalIdRadius, digitalIdPadding)
+                            DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth(digitalIdWidth), digitalIdColor, digitalIdRadius, digitalIdPadding)
                             Spacer(Modifier.height(10.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
@@ -445,7 +451,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     headerColorHex: String = "",
     textColorHex: String = "",
     cornerRadius: Float = 18f,
-    innerPadding: Float = 15f
+    innerPadding: Float = 15f,
+    cardWidth: Float = 1f,
+    fieldColumns: Int = 2,
+    imageHeight: Float = 220f
 ) {
     val documentTextColor = colorFrom(textColorHex, MaterialTheme.colorScheme.onSurface)
     val imageUrl = if (showImage) data.optString("image_url") else ""
@@ -461,7 +470,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     Surface(
         color = colorFrom(cardColorHex, MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(cornerRadius.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(cardWidth),
         shadowElevation = 2.dp
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -490,7 +499,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 RemoteProfileImage(
                     imageUrl,
                     "Resident ID image",
-                    Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp).padding(horizontal = 15.dp, vertical = 12.dp)
+                    Modifier.fillMaxWidth().heightIn(min = 80.dp, max = imageHeight.dp).padding(horizontal = 15.dp, vertical = 12.dp)
                 )
             }
             if (fields.isEmpty()) {
@@ -502,16 +511,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 )
             } else {
                 Column(Modifier.fillMaxWidth().padding(innerPadding.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    fields.chunked(2).forEach { pair ->
+                    fields.chunked(fieldColumns).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             pair.forEach { (label, value) ->
-                                Column(Modifier.weight(1f)) {
+                                Column(Modifier.weight(1f / fieldColumns)) {
                                     Text(label, color = documentTextColor.copy(alpha = .72f), fontSize = 10.sp)
                                     Spacer(Modifier.height(3.dp))
                                     Text(value, color = documentTextColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            if (pair.size < fieldColumns) Spacer(Modifier.weight((fieldColumns - pair.size).toFloat() / fieldColumns))
                         }
                     }
                 }
