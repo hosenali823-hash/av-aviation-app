@@ -1,0 +1,150 @@
+package com.ava.aviation
+
+import android.os.Bundle
+import android.graphics.Color as NativeColor
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+private const val API = "https://av-aviation-generator.hosenali823.workers.dev"
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { AviationApp() } }
+}
+
+private data class ApiResult(val json: JSONObject? = null, val error: String? = null)
+private fun request(path: String, method: String = "GET", data: JSONObject? = null, token: String? = null): ApiResult = try {
+    val c = (URL(API + path).openConnection() as HttpURLConnection).apply {
+        requestMethod = method; connectTimeout = 15000; readTimeout = 20000
+        setRequestProperty("Accept", "application/json")
+        if (data != null) { doOutput = true; setRequestProperty("Content-Type", "application/json; charset=utf-8") }
+        if (!token.isNullOrBlank()) setRequestProperty("Authorization", "Bearer $token")
+    }
+    if (data != null) c.outputStream.use { it.write(data.toString().toByteArray(Charsets.UTF_8)) }
+    val code = c.responseCode
+    val body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+    c.disconnect()
+    val obj = JSONObject(body)
+    if (code in 200..299 && obj.optBoolean("success", true)) ApiResult(obj) else ApiResult(error = obj.optString("message", "Request failed ($code)"))
+} catch (e: Exception) { ApiResult(error = e.message ?: "Network error") }
+
+@Composable private fun AviationApp() {
+    var token by remember { mutableStateOf<String?>(null) }
+    var username by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Home") }
+    var design by remember { mutableStateOf(JSONObject()) }; var content by remember { mutableStateOf<Any>(JSONObject()) }; var menu by remember { mutableStateOf<Any>(JSONArray()) }
+    val scope = rememberCoroutineScope()
+    val primary = remember(design) { colorFrom(design.optString("primary_color"), Color(0xFF123B5D)) }
+    val background = remember(design) { colorFrom(design.optString("background_color"), Color(0xFFF2F5F8)) }
+    val appName = design.optString("app_name").ifBlank { "AV Aviation" }
+
+    fun refresh(auth: String) { scope.launch {
+        busy = true
+        val d = withContext(Dispatchers.IO) { request("/api/app/design", token = auth) }
+        val c = withContext(Dispatchers.IO) { request("/api/app/content", token = auth) }
+        val m = withContext(Dispatchers.IO) { request("/api/app/menu", token = auth) }
+        if (d.json != null) design = d.json!!
+        if (c.json != null) content = c.json!!.opt("content") ?: JSONObject()
+        if (m.json != null) menu = m.json!!.opt("menu") ?: JSONArray()
+        error = d.error.orEmpty(); busy = false
+    } }
+
+    MaterialTheme(colorScheme = lightColorScheme(primary = primary, background = background, surface = Color.White)) {
+        if (token == null) {
+            Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFF123B5D), modifier = Modifier.size(82.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size(44.dp)) } }
+                    Spacer(Modifier.height(16.dp)); Text("AV Aviation", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF123B5D)); Text("Sign in to continue", color = Color.Gray)
+                    Spacer(Modifier.height(26.dp))
+                    OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true, leadingIcon = { Icon(Icons.Default.Person, null) })
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), leadingIcon = { Icon(Icons.Default.Lock, null) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                    if (error.isNotBlank()) { Spacer(Modifier.height(10.dp)); Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+                    Spacer(Modifier.height(18.dp))
+                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else Text("Sign in", fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.height(16.dp)); Text("Independent AV Aviation application", fontSize = 11.sp, color = Color.Gray)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().background(background)) {
+                Column(Modifier.fillMaxWidth().background(primary).padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = Color.White.copy(alpha = .15f), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(46.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Flight, null, tint = Color.White) } }
+                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(appName, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text("AVIATION SERVICES", color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 2.sp) }
+                        IconButton(onClick = { token = null; tab = "Home" }) { Icon(Icons.Default.Logout, "Sign out", tint = Color.White) }
+                    }
+                    Spacer(Modifier.height(16.dp)); Text("Welcome${if (displayName.isNotBlank()) ", $displayName" else ""}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text("Your aviation service workspace", color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
+                }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (tab) {
+                        "Home" -> HomeScreen(appName, menu, content, error)
+                        "Services" -> DataScreen("Services", menu)
+                        "Updates" -> DataScreen("Published information", content)
+                        else -> Column(Modifier.fillMaxSize().padding(18.dp)) { Text("Profile", fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); InfoCard("Display name", displayName.ifBlank { "—" }); InfoCard("Username", username) }
+                    }
+                }
+                NavigationBar(containerColor = Color.White) {
+                    listOf("Home", "Services", "Updates", "Profile").forEach { item ->
+                        val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Updates" -> Icons.Default.Article; else -> Icons.Default.Person }
+                        NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = { Icon(icon, null) }, label = { Text(item) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun HomeScreen(name: String, menu: Any, content: Any, error: String) {
+    val services = flatten(menu); val updates = flatten(content)
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Surface(color = Color(0xFF123B5D), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp)) { Text("Welcome to", color = Color.White.copy(alpha = .8f)); Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)); Text("Access your available aviation services in one place.", color = Color.White.copy(alpha = .9f), fontSize = 13.sp) } } }
+        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
+        item { Text("Quick services", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+        if (services.isEmpty()) item { InfoCard("No services published", "Add menu items in Generator and publish them.") } else items(services.take(30)) { ServiceCard(it.first, it.second) }
+        if (updates.isNotEmpty()) { item { Text("Published information", fontWeight = FontWeight.Bold, fontSize = 18.sp) }; items(updates.take(20)) { InfoCard(it.first, it.second) } }
+    }
+}
+@Composable private fun DataScreen(title: String, data: Any) {
+    val rows = flatten(data)
+    Column(Modifier.fillMaxSize().padding(18.dp)) { Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); if (rows.isEmpty()) Text("No published items yet. Add content in Generator.") else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(rows) { InfoCard(it.first, it.second) } } }
+}
+@Composable private fun ServiceCard(title: String, subtitle: String) {
+    Surface(color = Color.White, shape = RoundedCornerShape(15.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.FlightTakeoff, null, tint = Color(0xFF123B5D)); Spacer(Modifier.width(13.dp)); Column { Text(title, fontWeight = FontWeight.SemiBold); if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray) } }
+}
+@Composable private fun InfoCard(title: String, body: String) { Surface(color = Color.White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(15.dp)) { Text(title, fontWeight = FontWeight.SemiBold); if (body.isNotBlank()) { Spacer(Modifier.height(4.dp)); Text(body, color = Color(0xFF687887), fontSize = 13.sp) } } } }
+private fun flatten(value: Any?): List<Pair<String,String>> {
+    val out = mutableListOf<Pair<String,String>>()
+    when (value) {
+        is JSONObject -> { val it = value.keys(); while (it.hasNext()) { val k = it.next(); val v = value.opt(k); if (v is JSONObject || v is JSONArray) out.addAll(flatten(v)) else if (v != null && v != JSONObject.NULL) out += human(k) to v.toString() } }
+        is JSONArray -> for (i in 0 until value.length()) { val v = value.opt(i); if (v is JSONObject) { val t = v.optString("title").ifBlank { v.optString("name").ifBlank { "Item ${i+1}" } }; val d = v.optString("description").ifBlank { v.optString("subtitle").ifBlank { v.optString("text") } }; out += t to d } else if (v != null && v != JSONObject.NULL) out += "Item ${i+1}" to v.toString() }
+    }
+    return out
+}
+private fun human(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
+private fun colorFrom(s: String, fallback: Color): Color = try { Color(NativeColor.parseColor(if (s.startsWith("#")) s else "#$s")) } catch (_: Exception) { fallback }
