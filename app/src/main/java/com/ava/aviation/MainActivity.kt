@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.*
@@ -61,7 +62,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 } catch (e: Exception) { ApiResult(error = e.message ?: "Network error") }
 
 @Composable private fun AviationApp() {
-    var language by remember { mutableStateOf(getSharedPreferences("av_settings", MODE_PRIVATE).getString("language", "ar") ?: "ar") }
+    val context = LocalContext.current
+    var language by remember { mutableStateOf(context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).getString("language", "ar") ?: "ar") }
     SideEffect { appLanguage = language }
     var token by remember { mutableStateOf<String?>(null) }
     var username by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
@@ -122,7 +124,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty")
                         "Updates" -> DataScreen(uiText(content, "updates_title", "Published information"), content, content, "updates_empty")
                         "Profile" -> ProfileScreen(content, displayName, username)
-                        else -> SettingsScreen(language) { selected -> language = selected; getSharedPreferences("av_settings", MODE_PRIVATE).edit().putString("language", selected).apply() }
+                        else -> SettingsScreen(language) { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }
                     }
                 }
                 NavigationBar(containerColor = Color.White) {
