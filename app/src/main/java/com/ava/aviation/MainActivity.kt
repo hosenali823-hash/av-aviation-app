@@ -103,7 +103,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         if (token == null) {
             Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(shape = RoundedCornerShape(24.dp), color = primary, modifier = Modifier.size(82.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size(44.dp)) } }
+                    Surface(shape = RoundedCornerShape(24.dp), color = primary, modifier = Modifier.size(82.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (logoAsset.isNotBlank()) RemoteProfileImage(logoAsset, "AV Aviation logo", Modifier.size(82.dp))
+                            else Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size(44.dp))
+                        }
+                    }
                     Spacer(Modifier.height(16.dp)); Text(appName, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = primary); Text(localized("sign_in_subtitle", "Sign in to continue"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(26.dp))
                     OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text(localized("username", "Username")) }, singleLine = true, leadingIcon = { Icon(Icons.Default.Person, null) })
@@ -428,6 +433,20 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         )
     }
 }
+private fun serviceIconFor(title: String): androidx.compose.ui.graphics.vector.ImageVector {
+    val label = title.lowercase()
+    return when {
+        "passport" in label || "جواز" in label -> Icons.Default.MenuBook
+        "profile" in label || "personal" in label || "حساب" in label -> Icons.Default.Person
+        "notification" in label || "تنبيه" in label -> Icons.Default.Notifications
+        "document" in label || "resident" in label || "id" in label || "هوية" in label -> Icons.Default.Badge
+        "service" in label || "خدمات" in label -> Icons.Default.GridView
+        "setting" in label || "إعداد" in label -> Icons.Default.Settings
+        "update" in label || "news" in label || "تحديث" in label -> Icons.Default.Article
+        else -> Icons.Default.FlightTakeoff
+    }
+}
+
 @Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
@@ -447,7 +466,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.FlightTakeoff, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                    Icon(serviceIconFor(title), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
                 }
             }
             Spacer(Modifier.height(10.dp))
