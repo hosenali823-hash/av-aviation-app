@@ -266,6 +266,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val profileTextColor = colorFrom(profileSettings.optString("profile_text_color"), Color.White)
     val profileSubtitleColor = colorFrom(profileSettings.optString("profile_subtitle_color"), Color.White.copy(alpha = .8f))
     val documentTextColor = profileSettings.optString("document_text_color")
+    val detailsCardColor = colorFrom(profileSettings.optString("details_card_color"), MaterialTheme.colorScheme.surface)
+    val detailsCardRadius = profileSettings.optString("details_card_radius").toFloatOrNull()?.coerceIn(0f, 48f) ?: 14f
+    val detailsCardPadding = profileSettings.optString("details_card_padding").toFloatOrNull()?.coerceIn(4f, 40f) ?: 14f
+    val detailsRowSpacing = profileSettings.optString("details_row_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 10f
+    val detailsFieldAlignment = when (profileSettings.optString("details_field_alignment", "start").lowercase()) {
+        "center" -> Alignment.CenterHorizontally
+        "end" -> Alignment.End
+        else -> Alignment.Start
+    }
+    val showDetailsIcons = profileSettings.optBoolean("show_profile_detail_icons", true)
     val profileCardRadius = profileSettings.optString("profile_card_radius").toFloatOrNull()?.coerceIn(0f, 48f) ?: 22f
     val profileCardPadding = profileSettings.optString("profile_card_padding").toFloatOrNull()?.coerceIn(0f, 48f) ?: 20f
     val profilePhotoSize = profileSettings.optString("profile_photo_size").toFloatOrNull()?.coerceIn(40f, 180f) ?: 108f
@@ -358,12 +368,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 }
                 "details" -> if (profileSettings.optBoolean("show_profile_details", true)) {
                     item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-                    item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name) }
-                    item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber) }
-                    item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username) }
+                    item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
+                    item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
+                    item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
                     if (details.length() > 0) {
                         val keys = details.keys().asSequence().filter { !it.endsWith("_ar") && !it.endsWith("_en") }.toList()
-                        items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key)) }
+                        items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key), detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
                     }
                 }
                 "digital_id" -> if (profileSettings.optBoolean("show_digital_id", true)) item {
@@ -550,12 +560,14 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
 }
 
-@Composable private fun ProfileInfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String) {
-    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+@Composable private fun ProfileInfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String, cardColor: Color = MaterialTheme.colorScheme.surface, cornerRadius: Float = 14f, innerPadding: Float = 14f, fieldAlignment: Alignment.Horizontal = Alignment.Start, showIcon: Boolean = true) {
+    Surface(color = cardColor, shape = RoundedCornerShape(cornerRadius.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(innerPadding.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showIcon) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = fieldAlignment) {
                 Text(title, color = Color.Gray, fontSize = 11.sp)
                 Text(value.ifBlank { "—" }, fontWeight = FontWeight.Medium, fontSize = 14.sp)
             }
