@@ -155,10 +155,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
                         "Home" -> ProfileScreen(content, displayName, username)
-                        "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty", menuDisplaySetting(menu, "layout", "grid"), menuDisplaySetting(menu, "button_position", "center"))
-                        "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty", "list", "start")
-                        "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty", "list", "start")
-                        "Other" -> DataScreen(uiText(content, "other_title", "Other"), sectionData(content, "other"), content, "other_empty", "list", "start")
+                        "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty", menuDisplaySetting(menu, "layout", "grid"), menuDisplaySetting(menu, "button_position", "center"), menu, "services")
+                        "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty", "list", "start", menu, "family")
+                        "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty", "list", "start", menu, "worker")
+                        "Other" -> DataScreen(uiText(content, "other_title", "Other"), sectionData(content, "other"), content, "other_empty", "list", "start", menu, "other")
                         else -> SettingsScreen(language, content) { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }
                     }
                 }
@@ -558,20 +558,27 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             confirmButton = { TextButton(onClick = { selectedService = null }) { Text(uiText(content, "Close", "Close")) } })
     }
 }
-@Composable private fun DataScreen(title: String, data: Any, content: Any, emptyKey: String, layout: String = "auto", buttonPosition: String = "center") {
+@Composable private fun DataScreen(title: String, data: Any, content: Any, emptyKey: String, layout: String = "auto", buttonPosition: String = "center", styleData: Any = data, pageKey: String = "services") {
     val rows = flatten(data)
+    val pageLayout = pageSetting(styleData, pageKey, "layout", layout)
+    val pagePosition = pageSetting(styleData, pageKey, "button_position", buttonPosition)
+    val pageBackground = pageSetting(styleData, pageKey, "background_color", "")
+    val pageHeaderColor = pageSetting(styleData, pageKey, "header_color", "")
+    val pageButtonColor = pageSetting(styleData, pageKey, "button_color", "")
+    val pageTextColor = pageSetting(styleData, pageKey, "text_color", "")
+    val pageButtonSize = pageSetting(styleData, pageKey, "button_size", "medium")
     var selected by remember { mutableStateOf<Pair<String, String>?>(null) }
-    Column(Modifier.fillMaxSize().padding(18.dp)) {
-        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxSize().background(colorFrom(pageBackground, MaterialTheme.colorScheme.background)).padding(18.dp)) {
+        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colorFrom(pageHeaderColor, MaterialTheme.colorScheme.onBackground))
         Spacer(Modifier.height(12.dp))
         if (rows.isEmpty()) {
             InfoCard(uiText(content, "empty_state_title", "Nothing to show yet"), uiText(content, emptyKey, "No published items yet. Add content in Generator."))
-        } else if (layout.equals("grid", true) || (layout == "auto" && emptyKey == "services_empty")) {
+        } else if (pageLayout.equals("grid", true) || (pageLayout == "auto" && emptyKey == "services_empty")) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 rows.take(60).chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first), buttonPosition, menuItemValue(data, pair[0].first, "button_color"), menuItemValue(data, pair[0].first, "text_color"), menuItemValue(data, pair[0].first, "button_size")) { selected = pair[0] }
-                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first), buttonPosition, menuItemValue(data, pair[1].first, "button_color"), menuItemValue(data, pair[1].first, "text_color"), menuItemValue(data, pair[1].first, "button_size")) { selected = pair[1] }
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first), pagePosition, menuItemValue(data, pair[0].first, "button_color").ifBlank { pageButtonColor }, menuItemValue(data, pair[0].first, "text_color").ifBlank { pageTextColor }, menuItemValue(data, pair[0].first, "button_size").ifBlank { pageButtonSize }) { selected = pair[0] }
+                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first), pagePosition, menuItemValue(data, pair[1].first, "button_color").ifBlank { pageButtonColor }, menuItemValue(data, pair[1].first, "text_color").ifBlank { pageTextColor }, menuItemValue(data, pair[1].first, "button_size").ifBlank { pageButtonSize }) { selected = pair[1] }
                         else Spacer(Modifier.weight(1f))
                     }
                 }
@@ -602,6 +609,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             confirmButton = { TextButton(onClick = { selected = null }) { Text(uiText(content, "Close", "Close")) } }
         )
     }
+}
+private fun pageSetting(data: Any, pageKey: String, key: String, fallback: String): String {
+    val root = data as? JSONObject ?: return fallback
+    return root.optJSONObject("page_settings")?.optJSONObject(pageKey)?.optString(key)?.takeIf { !it.isNullOrBlank() } ?: fallback
 }
 private fun menuDisplaySetting(data: Any, key: String, fallback: String): String {
     val root = data as? JSONObject ?: return fallback
