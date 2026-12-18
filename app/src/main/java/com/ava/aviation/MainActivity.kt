@@ -263,6 +263,9 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val documentCardColor = profileSettings.optString("document_card_color")
     val documentHeaderColor = profileSettings.optString("document_header_color")
     val digitalIdColor = profileSettings.optString("digital_id_color")
+    val profileTextColor = colorFrom(profileSettings.optString("profile_text_color"), Color.White)
+    val profileSubtitleColor = colorFrom(profileSettings.optString("profile_subtitle_color"), Color.White.copy(alpha = .8f))
+    val documentTextColor = profileSettings.optString("document_text_color")
     val profile = root.optJSONObject("profile") ?: JSONObject()
     val residentId = root.optJSONObject("resident_id") ?: JSONObject()
     val localizedName = if (appLanguage == "ar") profile.optString("name_ar").ifBlank { residentId.optString("name_ar") } else profile.optString("name_en").ifBlank { residentId.optString("name_en") }
@@ -280,17 +283,17 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         item {
             Surface(color = profileCardColor, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(color = Color.White.copy(alpha = .18f), shape = RoundedCornerShape(64.dp), modifier = Modifier.size(108.dp)) {
+                    if (profileSettings.optBoolean("show_profile_photo", true)) Surface(color = Color.White.copy(alpha = .18f), shape = RoundedCornerShape(64.dp), modifier = Modifier.size(108.dp)) {
                         Box(contentAlignment = Alignment.Center) {
                             if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(108.dp))
                             else Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(62.dp))
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text(username, color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
+                    Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = profileTextColor)
+                    if (profileSettings.optBoolean("show_profile_username", true)) Text(username, color = profileSubtitleColor, fontSize = 13.sp)
                     Spacer(Modifier.height(14.dp))
-                    Surface(color = Color.White.copy(alpha = .14f), shape = RoundedCornerShape(12.dp)) {
+                    if (profileSettings.optBoolean("show_profile_id_number", true)) Surface(color = Color.White.copy(alpha = .14f), shape = RoundedCornerShape(12.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Badge, null, tint = Color.White)
                             Spacer(Modifier.width(10.dp))
@@ -308,10 +311,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         profileOrder.forEach { section ->
             when (section) {
                 "passport" -> if (profileSettings.optBoolean("show_passport", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor)
+                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor)
                 }
                 "resident_id" -> if (profileSettings.optBoolean("show_resident_id", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor)
+                    DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor)
                 }
                 "details" -> if (profileSettings.optBoolean("show_profile_details", true)) {
                     item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
@@ -419,8 +422,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     showImage: Boolean = false,
     cardColorHex: String = "",
-    headerColorHex: String = ""
+    headerColorHex: String = "",
+    textColorHex: String = ""
 ) {
+    val documentTextColor = colorFrom(textColorHex, MaterialTheme.colorScheme.onSurface)
     val imageUrl = if (showImage) data.optString("image_url") else ""
     val fields = listOf(
         "number" to uiText(content, "document_number", "Number"),
@@ -479,9 +484,9 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             pair.forEach { (label, value) ->
                                 Column(Modifier.weight(1f)) {
-                                    Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                                    Text(label, color = documentTextColor.copy(alpha = .72f), fontSize = 10.sp)
                                     Spacer(Modifier.height(3.dp))
-                                    Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(value, color = documentTextColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
