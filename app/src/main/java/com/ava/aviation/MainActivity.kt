@@ -323,7 +323,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 shadowElevation = 2.dp
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, Modifier.fillMaxWidth())
+                    DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth())
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
@@ -356,6 +356,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     nationality: String,
     companyName: String,
     companyRegistration: String,
+    content: Any,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -369,7 +370,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
                     Text(companyName.ifBlank { "AV AVIATION" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(if (appLanguage == "ar") "ملف رقمي • نموذج" else "DIGITAL PROFILE • SAMPLE", color = Color.White.copy(alpha = .78f), fontSize = 9.sp)
+                    Text(uiText(content, "digital_profile_subtitle", if (appLanguage == "ar") "ملف رقمي • نموذج" else "DIGITAL PROFILE • SAMPLE"), color = Color.White.copy(alpha = .78f), fontSize = 9.sp)
                 }
                 Icon(Icons.Default.Badge, null, tint = Color.White.copy(alpha = .9f), modifier = Modifier.size(28.dp))
             }
@@ -382,23 +383,23 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(if (appLanguage == "ar") "الاسم" else "NAME", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                    Text(uiText(content, "digital_id_name_label", if (appLanguage == "ar") "الاسم" else "NAME"), color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
                     Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(if (appLanguage == "ar") "رقم الهوية" else "ID NUMBER", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                    Text(uiText(content, "digital_id_number_label", if (appLanguage == "ar") "رقم الهوية" else "ID NUMBER"), color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
                     Text(idNumber, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
             if (nationality.isNotBlank()) {
                 Divider(color = Color.White.copy(alpha = .25f))
-                Text(if (appLanguage == "ar") "الجنسية" else "NATIONALITY", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                Text(uiText(content, "digital_id_nationality_label", if (appLanguage == "ar") "الجنسية" else "NATIONALITY"), color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
                 Text(nationality, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
             if (companyRegistration.isNotBlank()) {
                 Divider(color = Color.White.copy(alpha = .25f))
-                Text(if (appLanguage == "ar") "رقم تسجيل الشركة" else "COMPANY REGISTRATION NUMBER", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                Text(uiText(content, "company_registration_label", if (appLanguage == "ar") "رقم تسجيل الشركة" else "COMPANY REGISTRATION NUMBER"), color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
                 Text(companyRegistration, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
-            Text(if (appLanguage == "ar") "معاينة تجريبية — ليست وثيقة حكومية رسمية" else "SAMPLE PREVIEW — NOT AN OFFICIAL ID", color = Color.White.copy(alpha = .72f), fontSize = 8.sp)
+            Text(uiText(content, "digital_id_sample_notice", if (appLanguage == "ar") "معاينة تجريبية — ليست وثيقة حكومية رسمية" else "SAMPLE PREVIEW — NOT AN OFFICIAL ID"), color = Color.White.copy(alpha = .72f), fontSize = 8.sp)
         }
     }
 }
