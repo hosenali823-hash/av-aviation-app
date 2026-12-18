@@ -251,10 +251,12 @@ private fun uiText(data: Any?, key: String, fallback: String): String {
     val root = data as? JSONObject ?: JSONObject()
     val localizedUi = root.optJSONObject(if (appLanguage == "ar") "ui_ar" else "ui_en")
     val genericUi = root.optJSONObject("ui")
+    val arabicDefault = if (appLanguage == "ar") localized(key, "") else ""
     val value = localizedUi?.optString(key)?.takeIf { !it.isNullOrBlank() }
+        ?: arabicDefault.takeIf { it.isNotBlank() }
         ?: genericUi?.optString(key)?.takeIf { !it.isNullOrBlank() }
         ?: root.optString(key).takeIf { it.isNotBlank() }
-    return value ?: localized(key, fallback)
+    return value ?: fallback
 }
 private fun localized(key: String, fallback: String): String {
     if (appLanguage != "ar") return fallback
