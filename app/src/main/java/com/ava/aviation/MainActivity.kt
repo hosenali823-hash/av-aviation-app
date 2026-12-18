@@ -122,12 +122,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     }
                     Spacer(Modifier.height(16.dp)); Text(appName, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = primary); Text(localized("sign_in_subtitle", "Sign in to continue"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(26.dp))
-                    OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text(localized("username", "Username")) }, singleLine = true, leadingIcon = { Icon(Icons.Default.Person, null) })
+                    OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text(uiText(content, "username", localized("username", "Username"))) }, singleLine = true, leadingIcon = { Icon(Icons.Default.Person, null) })
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text(localized("password", "Password")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), leadingIcon = { Icon(Icons.Default.Lock, null) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text(uiText(content, "password", localized("password", "Password"))) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), leadingIcon = { Icon(Icons.Default.Lock, null) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                     if (error.isNotBlank()) { Spacer(Modifier.height(10.dp)); Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
                     Spacer(Modifier.height(18.dp))
-                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { loginSuccess = true; delay(900); token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; loginSuccess = false; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else if (loginSuccess) LottieStatusAnimation("success_animation_no_bg.json", Modifier.size(30.dp)) else Text(localized("sign_in", "Sign in"), fontWeight = FontWeight.Bold) }
+                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { loginSuccess = true; delay(900); token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; loginSuccess = false; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else if (loginSuccess) LottieStatusAnimation("success_animation_no_bg.json", Modifier.size(30.dp)) else Text(uiText(content, "sign_in", localized("sign_in", "Sign in")), fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.height(16.dp)); Text(localized("independent_app", "Independent AV Aviation application"), fontSize = 11.sp, color = Color.Gray)
                 }
             }
@@ -229,11 +229,11 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
 }
 
-@Composable private fun SettingsScreen(language: String, onLanguageChange: (String) -> Unit) {
+@Composable private fun SettingsScreen(language: String, content: Any, onLanguageChange: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(localized("settings_title", "Settings"), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(localized("language_title", "Language"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        listOf("ar" to "العربية", "en" to "English").forEach { (code, label) ->
+        Text(uiText(content, "settings_title", localized("settings_title", "Settings")), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(uiText(content, "language_title", localized("language_title", "Language")), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        listOf("ar" to uiText(content, "language_arabic", "العربية"), "en" to uiText(content, "language_english", "English")).forEach { (code, label) ->
             Card(onClick = { onLanguageChange(code) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (language == code) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, modifier = Modifier.weight(1f), fontSize = 17.sp)
@@ -241,7 +241,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 }
             }
         }
-        Text(localized("language_note", "The selected language is saved on this device."), color = Color.Gray, fontSize = 12.sp)
+        Text(uiText(content, "language_note", localized("language_note", "The selected language is saved on this device.")), color = Color.Gray, fontSize = 12.sp)
     }
 }
 
@@ -663,7 +663,7 @@ private fun flatten(value: Any?): List<Pair<String,String>> {
                 val v = value.opt(k)
                 if (v is JSONObject || v is JSONArray) out.addAll(flatten(v))
                 else if (v != null && v != JSONObject.NULL) {
-                    val label = localizedString(value, k.replace('_', ' '))
+                    val label = localizedString(value, k)
                     out += (if (label.isBlank()) human(k) else label) to v.toString()
                 }
             }
