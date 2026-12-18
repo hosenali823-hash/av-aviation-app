@@ -257,6 +257,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 
 @Composable private fun ProfileScreen(content: Any, loginName: String, username: String) {
     val root = content as? JSONObject ?: JSONObject()
+    val profileSettings = root.optJSONObject("profile_settings") ?: JSONObject()
+    val profileBackground = colorFrom(profileSettings.optString("background_color"), MaterialTheme.colorScheme.background)
+    val profileCardColor = colorFrom(profileSettings.optString("profile_card_color"), MaterialTheme.colorScheme.primary)
+    val documentCardColor = profileSettings.optString("document_card_color")
+    val documentHeaderColor = profileSettings.optString("document_header_color")
+    val digitalIdColor = profileSettings.optString("digital_id_color")
     val profile = root.optJSONObject("profile") ?: JSONObject()
     val residentId = root.optJSONObject("resident_id") ?: JSONObject()
     val localizedName = if (appLanguage == "ar") profile.optString("name_ar").ifBlank { residentId.optString("name_ar") } else profile.optString("name_en").ifBlank { residentId.optString("name_en") }
@@ -269,10 +275,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val companyRegistration = company.optString("registration_number")
     val digitalNationality = localizedDocumentValue(residentId, "nationality").ifBlank { details.optString("nationality") }
     var showDigitalId by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(profileBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(uiText(content, "profile_title", "Profile"), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         item {
-            Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = profileCardColor, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(color = Color.White.copy(alpha = .18f), shape = RoundedCornerShape(64.dp), modifier = Modifier.size(108.dp)) {
                         Box(contentAlignment = Alignment.Center) {
@@ -297,32 +303,21 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 }
             }
         }
-        item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-        item {
-            DocumentProfileCard(
-                uiText(content, "profile_passport_title", "My Passport"),
-                root.optJSONObject("passport") ?: JSONObject(),
-                content,
-                Icons.Default.MenuBook
-            )
+        if (profileSettings.optBoolean("show_profile_details", true)) item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+        if (profileSettings.optBoolean("show_passport", true)) item {
+            DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor)
         }
-        item {
-            DocumentProfileCard(
-                uiText(content, "profile_resident_id_title", "My Resident ID"),
-                root.optJSONObject("resident_id") ?: JSONObject(),
-                content,
-                Icons.Default.Badge,
-                showImage = true
-            )
+        if (profileSettings.optBoolean("show_resident_id", true)) item {
+            DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor)
         }
-        item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name) }
-        item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber) }
-        item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username) }
-        if (details.length() > 0) {
+        if (profileSettings.optBoolean("show_profile_details", true)) item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name) }
+        if (profileSettings.optBoolean("show_profile_details", true)) item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber) }
+        if (profileSettings.optBoolean("show_profile_details", true)) item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username) }
+        if (profileSettings.optBoolean("show_profile_details", true) && details.length() > 0) {
             val keys = details.keys().asSequence().filter { !it.endsWith("_ar") && !it.endsWith("_en") }.toList()
             items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key)) }
         }
-        item {
+        if (profileSettings.optBoolean("show_digital_id", true)) item {
             Text(uiText(content, "profile_digital_id", "Digital ID"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Surface(
@@ -333,7 +328,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 shadowElevation = 2.dp
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth())
+                    DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth(), digitalIdColor)
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
@@ -350,7 +345,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         title = { Text(uiText(content, "profile_digital_id", "Digital ID")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, Modifier.fillMaxWidth())
+                DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth(), digitalIdColor)
                 Text(uiText(content, "digital_id_preview_notice", "Independent app preview generated from your saved profile data; not an official government credential."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
         },
@@ -367,11 +362,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     companyName: String,
     companyRegistration: String,
     content: Any,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    cardColorHex: String = ""
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.primary,
+        color = colorFrom(cardColorHex, MaterialTheme.colorScheme.primary),
         shape = RoundedCornerShape(18.dp)
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -419,7 +415,9 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     data: JSONObject,
     content: Any,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    showImage: Boolean = false
+    showImage: Boolean = false,
+    cardColorHex: String = "",
+    headerColorHex: String = ""
 ) {
     val imageUrl = if (showImage) data.optString("image_url") else ""
     val fields = listOf(
@@ -432,14 +430,14 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         localizedDocumentValue(data, key).takeIf { it.isNotBlank() }?.let { label to it }
     }
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = colorFrom(cardColorHex, MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth(),
         shadowElevation = 2.dp
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(horizontal = 16.dp, vertical = 15.dp),
+                Modifier.fillMaxWidth().background(colorFrom(headerColorHex, MaterialTheme.colorScheme.primary)).padding(horizontal = 16.dp, vertical = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(color = Color.White.copy(alpha = .16f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(42.dp)) {
