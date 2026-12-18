@@ -368,12 +368,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 }
                 "details" -> if (profileSettings.optBoolean("show_profile_details", true)) {
                     item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-                    item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
-                    item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
-                    item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
-                    if (details.length() > 0) {
-                        val keys = details.keys().asSequence().filter { !it.endsWith("_ar") && !it.endsWith("_en") }.toList()
-                        items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key), detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(detailsRowSpacing.dp)) {
+                            ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons)
+                            ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons)
+                            ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons)
+                            if (details.length() > 0) {
+                                val keys = details.keys().asSequence().filter { !it.endsWith("_ar") && !it.endsWith("_en") }.toList()
+                                keys.forEach { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key), detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
+                            }
+                        }
                     }
                 }
                 "digital_id" -> if (profileSettings.optBoolean("show_digital_id", true)) item {
