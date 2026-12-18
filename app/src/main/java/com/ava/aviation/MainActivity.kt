@@ -275,8 +275,31 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
     if (showDigitalId) AlertDialog(
         onDismissRequest = { showDigitalId = false },
-        title = { Text(uiText(content, "profile_digital_id", "Digital ID")) },
-        text = { RemoteProfileImage(idPhotoUrl, "Digital ID image", Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 420.dp)) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
+                Text(uiText(content, "profile_digital_id", "Digital ID"), fontWeight = FontWeight.Bold)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.VerifiedUser, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("AV Aviation", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(uiText(content, "digital_id_preview_label", "Digital identity preview"), color = Color.White.copy(alpha = .8f), fontSize = 11.sp)
+                        }
+                    }
+                }
+                RemoteProfileImage(idPhotoUrl, "Uploaded Digital ID image", Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 360.dp))
+                ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name)
+                ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber)
+                Text(uiText(content, "digital_id_preview_notice", "Preview of the image uploaded by the app administrator; not an official government credential."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+            }
+        },
         confirmButton = { TextButton(onClick = { showDigitalId = false }) { Text(uiText(content, "Close", "Close")) } }
     )
 }
