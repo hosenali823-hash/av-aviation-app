@@ -296,7 +296,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 uiText(content, "profile_resident_id_title", "My Resident ID"),
                 root.optJSONObject("resident_id") ?: JSONObject(),
                 content,
-                Icons.Default.Badge
+                Icons.Default.Badge,
+                showImage = true
             )
         }
         item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name) }
@@ -362,8 +363,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     title: String,
     data: JSONObject,
     content: Any,
-    icon: androidx.compose.ui.graphics.vector.ImageVector
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    showImage: Boolean = false
 ) {
+    val imageUrl = if (showImage) data.optString("image_url") else ""
     val fields = listOf(
         "number" to uiText(content, "document_number", "Number"),
         "name" to uiText(content, "document_name", "Name"),
@@ -400,6 +403,13 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     )
                 }
                 Icon(Icons.Default.ChevronRight, null, tint = Color.White.copy(alpha = .85f))
+            }
+            if (imageUrl.isNotBlank()) {
+                RemoteProfileImage(
+                    imageUrl,
+                    "Resident ID image",
+                    Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp).padding(horizontal = 15.dp, vertical = 12.dp)
+                )
             }
             if (fields.isEmpty()) {
                 Text(
