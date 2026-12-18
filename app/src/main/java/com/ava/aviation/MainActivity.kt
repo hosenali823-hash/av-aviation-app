@@ -164,41 +164,82 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val idPhotoUrl = profile.optString("digital_id_image_url")
     val details = profile.optJSONObject("details") ?: JSONObject()
     var showDigitalId by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(uiText(content, "profile_title", "Profile"), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         item {
-            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 2.dp) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(112.dp))
-                    else Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = .12f), shape = RoundedCornerShape(60.dp), modifier = Modifier.size(112.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp)) }
+            Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(color = Color.White.copy(alpha = .18f), shape = RoundedCornerShape(64.dp), modifier = Modifier.size(108.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(108.dp))
+                            else Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(62.dp))
+                        }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text(name, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text(username, color = Color.Gray, fontSize = 13.sp)
+                    Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(username, color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Surface(color = Color.White.copy(alpha = .14f), shape = RoundedCornerShape(12.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Badge, null, tint = Color.White)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(uiText(content, "profile_id_number", "ID Number"), color = Color.White.copy(alpha = .75f), fontSize = 11.sp)
+                                Text(idNumber, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
                 }
             }
         }
-        item { InfoCard(uiText(content, "profile_display_name", "Full Name"), name) }
-        item { InfoCard(uiText(content, "profile_id_number", "ID Number"), idNumber) }
-        item { InfoCard(uiText(content, "profile_username", "Username"), username) }
+        item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+        item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name) }
+        item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber) }
+        item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username) }
         if (details.length() > 0) {
-            item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
             val keys = details.keys().asSequence().toList()
-            items(keys) { key -> InfoCard(human(key), details.optString(key)) }
+            items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), details.optString(key)) }
         }
-        if (idPhotoUrl.isNotBlank()) item {
-            Button(onClick = { showDigitalId = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Badge, null); Spacer(Modifier.width(8.dp)); Text(uiText(content, "profile_view_digital_id", "View Digital ID"))
+        item {
+            Text(uiText(content, "profile_digital_id", "Digital ID"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            if (idPhotoUrl.isNotBlank()) {
+                Surface(onClick = { showDigitalId = true }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 1.dp) {
+                    Column(Modifier.padding(14.dp)) {
+                        RemoteProfileImage(idPhotoUrl, "Digital ID preview", Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 190.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(8.dp))
+                            Text(uiText(content, "profile_view_digital_id", "View Digital ID"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.OpenInFull, null, tint = Color.Gray)
+                        }
+                    }
+                }
+            } else {
+                InfoCard(uiText(content, "profile_digital_id", "Digital ID"), uiText(content, "profile_digital_id_missing", "Digital ID image has not been added."))
             }
-        } else item { InfoCard(uiText(content, "profile_digital_id", "Digital ID"), uiText(content, "profile_digital_id_missing", "Digital ID image has not been added.")) }
+        }
     }
     if (showDigitalId) AlertDialog(
         onDismissRequest = { showDigitalId = false },
         title = { Text(uiText(content, "profile_digital_id", "Digital ID")) },
         text = { RemoteProfileImage(idPhotoUrl, "Digital ID image", Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 420.dp)) },
-        confirmButton = { TextButton(onClick = { showDigitalId = false }) { Text("Close") } }
+        confirmButton = { TextButton(onClick = { showDigitalId = false }) { Text(uiText(content, "Close", "Close")) } }
     )
+}
+
+@Composable private fun ProfileInfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String) {
+    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.Gray, fontSize = 11.sp)
+                Text(value.ifBlank { "—" }, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+            }
+        }
+    }
 }
 
 @Composable private fun RemoteProfileImage(url: String, description: String, modifier: Modifier = Modifier) {
