@@ -249,7 +249,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val root = content as? JSONObject ?: JSONObject()
     val profile = root.optJSONObject("profile") ?: JSONObject()
     val residentId = root.optJSONObject("resident_id") ?: JSONObject()
-    val name = profile.optString("name").ifBlank { residentId.optString("name") }.ifBlank { loginName }.ifBlank { "—" }
+    val localizedName = if (appLanguage == "ar") profile.optString("name_ar").ifBlank { residentId.optString("name_ar") } else profile.optString("name_en").ifBlank { residentId.optString("name_en") }
+    val name = localizedName.ifBlank { profile.optString("name") }.ifBlank { residentId.optString("name") }.ifBlank { loginName }.ifBlank { "—" }
     val idNumber = profile.optString("id_number").ifBlank { residentId.optString("number") }.ifBlank { "—" }
     val photoUrl = profile.optString("profile_image_url")
     val details = profile.optJSONObject("details") ?: JSONObject()
