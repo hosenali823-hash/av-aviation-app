@@ -340,7 +340,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         title = { Text(uiText(content, "profile_digital_id", "Digital ID")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, Modifier.fillMaxWidth())
+                DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, Modifier.fillMaxWidth())
                 Text(uiText(content, "digital_id_preview_notice", "Independent app preview generated from your saved profile data; not an official government credential."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
         },
