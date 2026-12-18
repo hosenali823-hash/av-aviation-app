@@ -141,7 +141,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     tonalElevation = 4.dp,
                     modifier = Modifier.height(76.dp)
                 ) {
-                    listOf("Home", "Services", "Updates", "Profile", "Settings").forEach { item ->
+                    (design.optJSONArray("nav_order")?.let { arr -> (0 until arr.length()).map { arr.optString(it) }.filter { it in listOf("Home", "Services", "Updates", "Profile", "Settings") }.distinct() }?.takeIf { it.isNotEmpty() } ?: listOf("Home", "Services", "Updates", "Profile", "Settings")).forEach { item ->
                         val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Updates" -> Icons.Default.Article; "Profile" -> Icons.Default.Person; else -> Icons.Default.Settings }
                         NavigationBarItem(
                             selected = tab == item,
