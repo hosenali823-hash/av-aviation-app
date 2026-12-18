@@ -251,8 +251,9 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val name = profile.optString("name").ifBlank { loginName }.ifBlank { "—" }
     val idNumber = profile.optString("id_number").ifBlank { "—" }
     val photoUrl = profile.optString("profile_image_url")
-    val idPhotoUrl = profile.optString("digital_id_image_url")
     val details = profile.optJSONObject("details") ?: JSONObject()
+    val residentId = root.optJSONObject("resident_id") ?: JSONObject()
+    val digitalNationality = residentId.optString("nationality").ifBlank { details.optString("nationality") }
     var showDigitalId by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(uiText(content, "profile_title", "Profile"), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
@@ -310,53 +311,85 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         item {
             Text(uiText(content, "profile_digital_id", "Digital ID"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            if (idPhotoUrl.isNotBlank()) {
-                Surface(onClick = { showDigitalId = true }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 1.dp) {
-                    Column(Modifier.padding(14.dp)) {
-                        RemoteProfileImage(idPhotoUrl, "Digital ID preview", Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 190.dp))
-                        Spacer(Modifier.height(10.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(8.dp))
-                            Text(uiText(content, "profile_view_digital_id", "View Digital ID"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Icon(Icons.Default.OpenInFull, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+            Surface(
+                onClick = { showDigitalId = true },
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shadowElevation = 2.dp
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(uiText(content, "profile_view_digital_id", "View Digital ID"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Icon(Icons.Default.OpenInFull, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-            } else {
-                InfoCard(uiText(content, "profile_digital_id", "Digital ID"), uiText(content, "profile_digital_id_missing", "Digital ID image has not been added."))
             }
         }
     }
     if (showDigitalId) AlertDialog(
         onDismissRequest = { showDigitalId = false },
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text(uiText(content, "profile_digital_id", "Digital ID"), fontWeight = FontWeight.Bold)
-            }
-        },
+        title = { Text(uiText(content, "profile_digital_id", "Digital ID")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.VerifiedUser, null, tint = Color.White, modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("AV Aviation", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(uiText(content, "digital_id_preview_label", "Digital identity preview"), color = Color.White.copy(alpha = .8f), fontSize = 11.sp)
-                        }
-                    }
-                }
-                RemoteProfileImage(idPhotoUrl, "Uploaded Digital ID image", Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 360.dp))
-                ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name)
-                ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber)
-                Text(uiText(content, "digital_id_preview_notice", "Preview of the image uploaded by the app administrator; not an official government credential."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, Modifier.fillMaxWidth())
+                Text(uiText(content, "digital_id_preview_notice", "Independent app preview generated from your saved profile data; not an official government credential."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
         },
         confirmButton = { TextButton(onClick = { showDigitalId = false }) { Text(uiText(content, "Close", "Close")) } }
     )
+}
+
+
+@Composable private fun DigitalIdentityPreview(
+    name: String,
+    idNumber: String,
+    photoUrl: String,
+    nationality: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.primary,
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.VerifiedUser, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("AV AVIATION", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("DIGITAL PROFILE • SAMPLE", color = Color.White.copy(alpha = .78f), fontSize = 9.sp)
+                }
+                Icon(Icons.Default.Badge, null, tint = Color.White.copy(alpha = .9f), modifier = Modifier.size(28.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color.White.copy(alpha = .16f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(72.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(72.dp))
+                        else Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(42.dp))
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("NAME", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                    Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("ID NUMBER", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                    Text(idNumber, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+            if (nationality.isNotBlank()) {
+                Divider(color = Color.White.copy(alpha = .25f))
+                Text("NATIONALITY", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                Text(nationality, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+            Text("SAMPLE PREVIEW — NOT AN OFFICIAL ID", color = Color.White.copy(alpha = .72f), fontSize = 8.sp)
+        }
+    }
 }
 
 @Composable private fun DocumentProfileCard(
