@@ -539,9 +539,9 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             services.take(30).chunked(2).forEach { pair ->
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f)) { selectedService = pair[0] }
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(menu, pair[0].first)) { selectedService = pair[0] }
                         if (pair.size > 1) {
-                            ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f)) { selectedService = pair[1] }
+                            ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(menu, pair[1].first)) { selectedService = pair[1] }
                         } else {
                             Spacer(Modifier.weight(1f))
                         }
@@ -570,8 +570,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 rows.take(60).chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f)) { selected = pair[0] }
-                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f)) { selected = pair[1] }
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first)) { selected = pair[0] }
+                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first)) { selected = pair[1] }
                         else Spacer(Modifier.weight(1f))
                     }
                 }
@@ -603,7 +603,30 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         )
     }
 }
-private fun serviceIconFor(title: String): androidx.compose.ui.graphics.vector.ImageVector {
+private fun menuIconKey(data: Any, title: String): String {
+    val root = data as? JSONObject ?: return "auto"
+    val arrays = listOf("items_en", "items_ar", "items").mapNotNull { root.optJSONArray(it) }
+    for (array in arrays) for (i in 0 until array.length()) {
+        val item = array.optJSONObject(i) ?: continue
+        val itemTitle = localizedString(item, "title").ifBlank { localizedString(item, "name") }
+        if (itemTitle == title) return item.optString("icon_key", "auto")
+    }
+    return "auto"
+}
+private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.compose.ui.graphics.vector.ImageVector {
+    val key = iconKey.lowercase().trim()
+    if (key != "auto") return when (key) {
+        "person" -> Icons.Default.Person
+        "passport" -> Icons.Default.MenuBook
+        "id" -> Icons.Default.Badge
+        "document" -> Icons.Default.Description
+        "bell" -> Icons.Default.Notifications
+        "settings" -> Icons.Default.Settings
+        "news" -> Icons.Default.Article
+        "grid" -> Icons.Default.GridView
+        "flight" -> Icons.Default.FlightTakeoff
+        else -> Icons.Default.FlightTakeoff
+    }
     val label = title.lowercase()
     return when {
         "passport" in label || "جواز" in label -> Icons.Default.MenuBook
@@ -617,7 +640,7 @@ private fun serviceIconFor(title: String): androidx.compose.ui.graphics.vector.I
     }
 }
 
-@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, iconKey: String = "auto", onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         color = MaterialTheme.colorScheme.surface,
@@ -636,7 +659,7 @@ private fun serviceIconFor(title: String): androidx.compose.ui.graphics.vector.I
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(serviceIconFor(title), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                    Icon(serviceIconFor(title, iconKey), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
                 }
             }
             Spacer(Modifier.height(10.dp))
