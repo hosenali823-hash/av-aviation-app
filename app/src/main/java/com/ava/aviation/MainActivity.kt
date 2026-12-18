@@ -16,6 +16,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +37,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
+private var appLanguage: String = "ar"
 private const val API = "https://av-aviation-generator.hosenali823.workers.dev"
 
 class MainActivity : ComponentActivity() {
@@ -58,6 +61,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 } catch (e: Exception) { ApiResult(error = e.message ?: "Network error") }
 
 @Composable private fun AviationApp() {
+    var language by remember { mutableStateOf(getSharedPreferences("av_settings", MODE_PRIVATE).getString("language", "ar") ?: "ar") }
+    SideEffect { appLanguage = language }
     var token by remember { mutableStateOf<String?>(null) }
     var username by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
@@ -82,20 +87,21 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         error = d.error.orEmpty(); busy = false
     } }
 
+    CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(colorScheme = lightColorScheme(primary = primary, secondary = secondary, background = background, surface = surface, onSurface = textColor, onBackground = textColor)) {
         if (token == null) {
             Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFF123B5D), modifier = Modifier.size(82.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size(44.dp)) } }
-                    Spacer(Modifier.height(16.dp)); Text("AV Aviation", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF123B5D)); Text("Sign in to continue", color = Color.Gray)
+                    Spacer(Modifier.height(16.dp)); Text("AV Aviation", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF123B5D)); Text(localized("sign_in_subtitle", "Sign in to continue"), color = Color.Gray)
                     Spacer(Modifier.height(26.dp))
-                    OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true, leadingIcon = { Icon(Icons.Default.Person, null) })
+                    OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text(localized("username", "Username")) }, singleLine = true, leadingIcon = { Icon(Icons.Default.Person, null) })
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), leadingIcon = { Icon(Icons.Default.Lock, null) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text(localized("password", "Password")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), leadingIcon = { Icon(Icons.Default.Lock, null) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                     if (error.isNotBlank()) { Spacer(Modifier.height(10.dp)); Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
                     Spacer(Modifier.height(18.dp))
-                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else Text("Sign in", fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.height(16.dp)); Text("Independent AV Aviation application", fontSize = 11.sp, color = Color.Gray)
+                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else Text(localized("sign_in", "Sign in"), fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.height(16.dp)); Text(localized("independent_app", "Independent AV Aviation application"), fontSize = 11.sp, color = Color.Gray)
                 }
             }
         } else {
@@ -115,17 +121,35 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         "Home" -> HomeScreen(appName, menu, content, error)
                         "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty")
                         "Updates" -> DataScreen(uiText(content, "updates_title", "Published information"), content, content, "updates_empty")
-                        else -> ProfileScreen(content, displayName, username)
+                        "Profile" -> ProfileScreen(content, displayName, username)
+                        else -> SettingsScreen(language) { selected -> language = selected; getSharedPreferences("av_settings", MODE_PRIVATE).edit().putString("language", selected).apply() }
                     }
                 }
                 NavigationBar(containerColor = Color.White) {
-                    listOf("Home", "Services", "Updates", "Profile").forEach { item ->
-                        val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Updates" -> Icons.Default.Article; else -> Icons.Default.Person }
+                    listOf("Home", "Services", "Updates", "Profile", "Settings").forEach { item ->
+                        val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Updates" -> Icons.Default.Article; "Profile" -> Icons.Default.Person; else -> Icons.Default.Settings }
                         NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = { Icon(icon, null) }, label = { Text(uiText(content, "nav_" + item.lowercase(), item)) })
                     }
                 }
             }
         }
+    }
+    }
+}
+
+@Composable private fun SettingsScreen(language: String, onLanguageChange: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(localized("settings_title", "Settings"), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(localized("language_title", "Language"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        listOf("ar" to "العربية", "en" to "English").forEach { (code, label) ->
+            Card(onClick = { onLanguageChange(code) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (language == code) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, modifier = Modifier.weight(1f), fontSize = 17.sp)
+                    RadioButton(selected = language == code, onClick = { onLanguageChange(code) })
+                }
+            }
+        }
+        Text(localized("language_note", "The selected language is saved on this device."), color = Color.Gray, fontSize = 12.sp)
     }
 }
 
@@ -222,10 +246,38 @@ private fun flatten(value: Any?): List<Pair<String,String>> {
     return out
 }
 private fun uiText(data: Any?, key: String, fallback: String): String {
-    val root = data as? JSONObject ?: return fallback
-    val ui = root.optJSONObject("ui") ?: root
-    val value = ui.optString(key, fallback)
-    return if (value.isBlank()) fallback else value
+    val root = data as? JSONObject ?: JSONObject()
+    val localizedUi = root.optJSONObject(if (appLanguage == "ar") "ui_ar" else "ui_en")
+    val genericUi = root.optJSONObject("ui")
+    val value = localizedUi?.optString(key)?.takeIf { !it.isNullOrBlank() }
+        ?: genericUi?.optString(key)?.takeIf { !it.isNullOrBlank() }
+        ?: root.optString(key).takeIf { it.isNotBlank() }
+    return value ?: localized(key, fallback)
+}
+private fun localized(key: String, fallback: String): String {
+    if (appLanguage != "ar") return fallback
+    return mapOf(
+        "sign_in_subtitle" to "سجّل الدخول للمتابعة", "username" to "اسم المستخدم", "password" to "كلمة المرور",
+        "sign_in" to "تسجيل الدخول", "independent_app" to "تطبيق AV Aviation مستقل",
+        "settings_title" to "الإعدادات", "language_title" to "اللغة",
+        "language_note" to "يتم حفظ اللغة المختارة على هذا الجهاز.",
+        "Home" to "الرئيسية", "Services" to "الخدمات", "Updates" to "التحديثات",
+        "Profile" to "الملف الشخصي", "Settings" to "الإعدادات",
+        "nav_home" to "الرئيسية", "nav_services" to "الخدمات", "nav_updates" to "التحديثات",
+        "nav_profile" to "الملف الشخصي", "nav_settings" to "الإعدادات",
+        "services_title" to "الخدمات", "updates_title" to "المعلومات المنشورة",
+        "profile_title" to "الملف الشخصي", "profile_display_name" to "الاسم الكامل",
+        "profile_id_number" to "رقم الهوية", "profile_username" to "اسم المستخدم",
+        "profile_details_heading" to "المعلومات الشخصية", "profile_view_digital_id" to "عرض الهوية الرقمية",
+        "profile_digital_id" to "الهوية الرقمية", "profile_digital_id_missing" to "لم تتم إضافة صورة الهوية الرقمية.",
+        "refresh_accessibility" to "تحديث البيانات", "logout_accessibility" to "تسجيل الخروج",
+        "header_welcome" to "مرحباً", "header_workspace_description" to "مساحة خدمات الطيران الخاصة بك",
+        "header_tagline" to "خدمات الطيران", "home_welcome_prefix" to "مرحباً بك في",
+        "home_welcome_description" to "يمكنك الوصول إلى خدمات الطيران المتاحة في مكان واحد.",
+        "home_services_heading" to "الخدمات السريعة", "home_updates_heading" to "المعلومات المنشورة",
+        "services_empty_title" to "لا توجد خدمات منشورة", "services_empty" to "أضف عناصر القائمة من المولّد ثم انشرها.",
+        "updates_empty" to "لا توجد عناصر منشورة حالياً.", "Close" to "إغلاق"
+    )[key] ?: fallback
 }
 private fun human(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
 private fun colorFrom(s: String, fallback: Color): Color = try { Color(NativeColor.parseColor(if (s.startsWith("#")) s else "#$s")) } catch (_: Exception) { fallback }
