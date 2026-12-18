@@ -76,7 +76,11 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         val migrated = if (configured.equals("#1565C0", true) || configured.equals("#123B5D", true)) "#00854A" else configured
         colorFrom(migrated, Color(0xFF00854A))
     }
-    val background = remember(design) { colorFrom(design.optString("background_color"), Color(0xFFF7F9F7)) }
+    val background = remember(design) {
+        val configured = design.optString("background_color")
+        val migrated = if (configured.isBlank() || configured.equals("#FFFFFF", true) || configured.equals("#F7F9F7", true) || configured.equals("#F7F7F7", true)) "#ECEFF1" else configured
+        colorFrom(migrated, Color(0xFFECEFF1))
+    }
     val secondary = remember(design) {
         val configured = design.optString("secondary_color")
         val migrated = if (configured.equals("#0D47A1", true) || configured.equals("#2879A8", true)) "#006B45" else configured
