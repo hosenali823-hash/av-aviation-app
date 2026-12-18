@@ -75,7 +75,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val scope = rememberCoroutineScope()
     val primary = remember(design) {
         val configured = design.optString("primary_color")
-        val migrated = if (configured.equals("#1565C0", true) || configured.equals("#123B5D", true)) "#00854A" else configured
+        val migrated = if (configured.equals("#1565C0", true) || configured.equals("#123B5D", true)) "#00663D" else configured
         colorFrom(migrated, Color(0xFF00854A))
     }
     val background = remember(design) {
