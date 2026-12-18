@@ -298,24 +298,52 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth(),
-        shadowElevation = 1.dp
+        shadowElevation = 2.dp
     ) {
-        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(10.dp))
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(horizontal = 16.dp, vertical = 15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(color = Color.White.copy(alpha = .16f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(42.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, null, tint = Color.White, modifier = Modifier.size(23.dp))
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(
+                        if (fields.isEmpty()) uiText(content, "document_not_added", "No information has been added yet.")
+                        else uiText(content, "document_information", "Document information"),
+                        color = Color.White.copy(alpha = .78f),
+                        fontSize = 11.sp
+                    )
+                }
+                Icon(Icons.Default.ChevronRight, null, tint = Color.White.copy(alpha = .85f))
             }
             if (fields.isEmpty()) {
-                Text(uiText(content, "document_not_added", "No information has been added yet."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(
+                    uiText(content, "document_not_added", "No information has been added yet."),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(16.dp)
+                )
             } else {
-                fields.forEach { (label, value) ->
-                    Column {
-                        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                        Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    fields.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            pair.forEach { (label, value) ->
+                                Column(Modifier.weight(1f)) {
+                                    Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
