@@ -1,8 +1,12 @@
-
 name: Build AV Aviation App
 
 on:
   workflow_dispatch:
+    inputs:
+      launcher_icon_url:
+        description: "Optional HTTPS URL of the custom launcher icon (PNG/JPEG/WebP, max 3 MB)"
+        required: false
+        type: string
   push:
     branches: [main]
 
@@ -25,6 +29,33 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Apply optional custom launcher icon
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.launcher_icon_url != '' }}
+        env:
+          ICON_URL: ${{ inputs.launcher_icon_url }}
+        run: |
+          set -euo pipefail
+          case "$ICON_URL" in
+            https://*) ;;
+            *) echo "Launcher icon URL must use HTTPS"; exit 1 ;;
+          esac
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          curl --fail --location --silent --show-error --proto '=https' --max-filesize 3145728 "$ICON_URL" -o /tmp/av-launcher-icon
+          MIME="$(file --brief --mime-type /tmp/av-launcher-icon)"
+          case "$MIME" in
+            image/png|image/jpeg|image/webp) ;;
+            *) echo "Unsupported launcher icon image type: $MIME"; exit 1 ;;
+          esac
+          identify /tmp/av-launcher-icon >/dev/null
+          for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            density="${spec%%:*}"
+            pixels="${spec##*:}"
+            mkdir -p "app/src/main/res/mipmap-$density"
+            convert /tmp/av-launcher-icon -auto-orient -thumbnail "${pixels}x${pixels}" -gravity center -background none -extent "${pixels}x${pixels}" "app/src/main/res/mipmap-$density/ic_launcher.png"
+          done
+          sed -i 's|android:icon="@drawable/ic_av_aviation"|android:icon="@mipmap/ic_launcher"|' app/src/main/AndroidManifest.xml
 
       - name: Build APK
         run: gradle assembleDebug
