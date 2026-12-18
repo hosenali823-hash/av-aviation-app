@@ -97,6 +97,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val textColor = remember(design) { colorFrom(design.optString("text_color"), Color(0xFF1B2B24)) }
     val appName = design.optString("app_name").ifBlank { "AV Aviation" }
     val logoAsset = design.optString("logo_asset")
+    val loginLogoSize = design.optString("login_logo_size").toFloatOrNull()?.coerceIn(48f, 140f) ?: 82f
+    val loginTitleSize = design.optString("login_title_size").toFloatOrNull()?.coerceIn(18f, 40f) ?: 28f
+    val loginContentPadding = design.optString("login_content_padding").toFloatOrNull()?.coerceIn(8f, 40f) ?: 24f
+    val loginButtonHeight = design.optString("login_button_height").toFloatOrNull()?.coerceIn(44f, 72f) ?: 52f
 
     fun refresh(auth: String) { scope.launch {
         busy = true
@@ -113,21 +117,21 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     MaterialTheme(colorScheme = lightColorScheme(primary = primary, secondary = secondary, background = background, surface = surface, onSurface = textColor, onBackground = textColor)) {
         if (token == null) {
             Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(shape = RoundedCornerShape(24.dp), color = primary, modifier = Modifier.size(82.dp)) {
+                Column(Modifier.fillMaxWidth().padding(loginContentPadding.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(shape = RoundedCornerShape(24.dp), color = primary, modifier = Modifier.size(loginLogoSize.dp)) {
                         Box(contentAlignment = Alignment.Center) {
-                            if (logoAsset.isNotBlank()) RemoteProfileImage(logoAsset, "AV Aviation logo", Modifier.size(82.dp))
-                            else Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size(44.dp))
+                            if (logoAsset.isNotBlank()) RemoteProfileImage(logoAsset, "AV Aviation logo", Modifier.size(loginLogoSize.dp))
+                            else Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size((loginLogoSize * .54f).dp))
                         }
                     }
-                    Spacer(Modifier.height(16.dp)); Text(appName, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = primary); Text(localized("sign_in_subtitle", "Sign in to continue"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(16.dp)); Text(appName, fontSize = loginTitleSize.sp, fontWeight = FontWeight.Bold, color = primary); Text(localized("sign_in_subtitle", "Sign in to continue"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(26.dp))
                     OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text(uiText(content, "username", localized("username", "Username"))) }, singleLine = true, leadingIcon = { Icon(Icons.Default.Person, null) })
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text(uiText(content, "password", localized("password", "Password"))) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), leadingIcon = { Icon(Icons.Default.Lock, null) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                     if (error.isNotBlank()) { Spacer(Modifier.height(10.dp)); Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
                     Spacer(Modifier.height(18.dp))
-                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { loginSuccess = true; delay(900); token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; loginSuccess = false; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else if (loginSuccess) LottieStatusAnimation("success_animation_no_bg.json", Modifier.size(30.dp)) else Text(uiText(content, "sign_in", localized("sign_in", "Sign in")), fontWeight = FontWeight.Bold) }
+                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { loginSuccess = true; delay(900); token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; loginSuccess = false; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(loginButtonHeight.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else if (loginSuccess) LottieStatusAnimation("success_animation_no_bg.json", Modifier.size(30.dp)) else Text(uiText(content, "sign_in", localized("sign_in", "Sign in")), fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.height(16.dp)); Text(localized("independent_app", "Independent AV Aviation application"), fontSize = 11.sp, color = Color.Gray)
                 }
             }
