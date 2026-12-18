@@ -280,6 +280,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val documentImageHeight = profileSettings.optString("document_image_height").toFloatOrNull()?.coerceIn(80f, 360f) ?: 220f
     val digitalIdWidth = (profileSettings.optString("digital_id_width").toFloatOrNull() ?: 100f).coerceIn(50f, 100f) / 100f
     val documentFieldColumns = profileSettings.optString("document_field_columns").toIntOrNull()?.coerceIn(1, 3) ?: 2
+    val profileSectionSpacing = profileSettings.optString("profile_section_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 14f
+    val profilePhotoNameSpacing = profileSettings.optString("profile_photo_name_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 12f
+    val profileNameIdSpacing = profileSettings.optString("profile_name_id_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 14f
+    val documentRowSpacing = profileSettings.optString("document_row_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 14f
+    val documentColumnSpacing = profileSettings.optString("document_column_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 12f
+    val documentLabelValueSpacing = profileSettings.optString("document_label_value_spacing").toFloatOrNull()?.coerceIn(0f, 24f) ?: 3f
     val contentAlignment = when (profileSettings.optString("profile_content_alignment", "center").lowercase()) {
         "start" -> Alignment.Start
         "end" -> Alignment.End
@@ -302,7 +308,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val companyRegistration = company.optString("registration_number")
     val digitalNationality = localizedDocumentValue(residentId, "nationality").ifBlank { details.optString("nationality") }
     var showDigitalId by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize().background(profileBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(profileBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(profileSectionSpacing.dp)) {
         item { Text(uiText(content, "profile_title", "Profile"), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         item {
             Surface(color = profileCardColor, shape = RoundedCornerShape(profileCardRadius.dp), modifier = Modifier.fillMaxWidth().wrapContentWidth(contentAlignment).fillMaxWidth(profileCardWidth).heightIn(min = profileCardMinHeight.dp)) {
@@ -313,10 +319,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                             else Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size((profilePhotoSize * .58f).dp))
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(profilePhotoNameSpacing.dp))
                     Text(name, fontSize = profileNameSize.sp, fontWeight = FontWeight.Bold, color = profileTextColor)
                     if (profileSettings.optBoolean("show_profile_username", true)) Text(username, color = profileSubtitleColor, fontSize = 13.sp)
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(profileNameIdSpacing.dp))
                     if (profileSettings.optBoolean("show_profile_id_number", true)) Surface(color = Color.White.copy(alpha = .14f), shape = RoundedCornerShape(12.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Badge, null, tint = Color.White)
@@ -335,10 +341,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         profileOrder.forEach { section ->
             when (section) {
                 "passport" -> if (profileSettings.optBoolean("show_passport", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight)
+                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight, rowSpacing = documentRowSpacing, columnSpacing = documentColumnSpacing, labelValueSpacing = documentLabelValueSpacing)
                 }
                 "resident_id" -> if (profileSettings.optBoolean("show_resident_id", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding)
+                    DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight, rowSpacing = documentRowSpacing, columnSpacing = documentColumnSpacing, labelValueSpacing = documentLabelValueSpacing)
                 }
                 "details" -> if (profileSettings.optBoolean("show_profile_details", true)) {
                     item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
@@ -454,7 +460,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     innerPadding: Float = 15f,
     cardWidth: Float = 1f,
     fieldColumns: Int = 2,
-    imageHeight: Float = 220f
+    imageHeight: Float = 220f,
+    rowSpacing: Float = 14f,
+    columnSpacing: Float = 12f,
+    labelValueSpacing: Float = 3f
 ) {
     val documentTextColor = colorFrom(textColorHex, MaterialTheme.colorScheme.onSurface)
     val imageUrl = if (showImage) data.optString("image_url") else ""
@@ -510,13 +519,13 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     modifier = Modifier.padding(16.dp)
                 )
             } else {
-                Column(Modifier.fillMaxWidth().padding(innerPadding.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(innerPadding.dp), verticalArrangement = Arrangement.spacedBy(rowSpacing.dp)) {
                     fields.chunked(fieldColumns).forEach { pair ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(columnSpacing.dp)) {
                             pair.forEach { (label, value) ->
                                 Column(Modifier.weight(1f / fieldColumns)) {
                                     Text(label, color = documentTextColor.copy(alpha = .72f), fontSize = 10.sp)
-                                    Spacer(Modifier.height(3.dp))
+                                    Spacer(Modifier.height(labelValueSpacing.dp))
                                     Text(value, color = documentTextColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
