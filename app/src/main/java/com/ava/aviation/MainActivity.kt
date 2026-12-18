@@ -135,10 +135,27 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         else -> SettingsScreen(language) { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }
                     }
                 }
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    tonalElevation = 4.dp,
+                    modifier = Modifier.height(76.dp)
+                ) {
                     listOf("Home", "Services", "Updates", "Profile", "Settings").forEach { item ->
                         val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Updates" -> Icons.Default.Article; "Profile" -> Icons.Default.Person; else -> Icons.Default.Settings }
-                        NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = { Icon(icon, null) }, label = { Text(uiText(content, "nav_" + item.lowercase(), item)) })
+                        NavigationBarItem(
+                            selected = tab == item,
+                            onClick = { tab = item },
+                            icon = { Icon(icon, null) },
+                            label = { Text(uiText(content, "nav_" + item.lowercase(), item), maxLines = 1, fontSize = 10.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = primary,
+                                selectedTextColor = primary,
+                                indicatorColor = primary.copy(alpha = 0.12f),
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
                     }
                 }
             }
@@ -201,6 +218,22 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             }
         }
         item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+        item {
+            DocumentProfileCard(
+                uiText(content, "profile_passport_title", "My Passport"),
+                root.optJSONObject("passport") ?: JSONObject(),
+                content,
+                Icons.Default.MenuBook
+            )
+        }
+        item {
+            DocumentProfileCard(
+                uiText(content, "profile_resident_id_title", "My Resident ID"),
+                root.optJSONObject("resident_id") ?: JSONObject(),
+                content,
+                Icons.Default.Badge
+            )
+        }
         item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name) }
         item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber) }
         item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username) }
@@ -235,6 +268,48 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         text = { RemoteProfileImage(idPhotoUrl, "Digital ID image", Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 420.dp)) },
         confirmButton = { TextButton(onClick = { showDigitalId = false }) { Text(uiText(content, "Close", "Close")) } }
     )
+}
+
+@Composable private fun DocumentProfileCard(
+    title: String,
+    data: JSONObject,
+    content: Any,
+    icon: androidx.compose.ui.graphics.vector.ImageVector
+) {
+    val fields = listOf(
+        "number" to uiText(content, "document_number", "Number"),
+        "name" to uiText(content, "document_name", "Name"),
+        "issue_date" to uiText(content, "document_issue_date", "Issue date"),
+        "expiry_date" to uiText(content, "document_expiry_date", "Expiry date"),
+        "nationality" to uiText(content, "document_nationality", "Nationality")
+    ).mapNotNull { (key, label) ->
+        data.optString(key).takeIf { it.isNotBlank() }?.let { label to it }
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+        shadowElevation = 1.dp
+    ) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(10.dp))
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (fields.isEmpty()) {
+                Text(uiText(content, "document_not_added", "No information has been added yet."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            } else {
+                fields.forEach { (label, value) ->
+                    Column {
+                        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable private fun ProfileInfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String) {
