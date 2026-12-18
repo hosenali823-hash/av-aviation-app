@@ -296,6 +296,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         "end" -> Alignment.End
         else -> Alignment.CenterHorizontally
     }
+    val documentCardAlignment = when (profileSettings.optString("document_card_alignment", "start").lowercase()) {
+        "center" -> Alignment.CenterHorizontally
+        "end" -> Alignment.End
+        else -> Alignment.Start
+    }
+    val documentFieldAlignment = when (profileSettings.optString("document_field_alignment", "start").lowercase()) {
+        "center" -> Alignment.CenterHorizontally
+        "end" -> Alignment.End
+        else -> Alignment.Start
+    }
     val profile = root.optJSONObject("profile") ?: JSONObject()
     val residentId = root.optJSONObject("resident_id") ?: JSONObject()
     val localizedName = if (appLanguage == "ar") profile.optString("name_ar").ifBlank { residentId.optString("name_ar") } else profile.optString("name_en").ifBlank { residentId.optString("name_en") }
@@ -341,10 +351,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         profileOrder.forEach { section ->
             when (section) {
                 "passport" -> if (profileSettings.optBoolean("show_passport", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight, rowSpacing = documentRowSpacing, columnSpacing = documentColumnSpacing, labelValueSpacing = documentLabelValueSpacing)
+                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight, rowSpacing = documentRowSpacing, columnSpacing = documentColumnSpacing, labelValueSpacing = documentLabelValueSpacing, cardAlignment = documentCardAlignment, fieldAlignment = documentFieldAlignment)
                 }
                 "resident_id" -> if (profileSettings.optBoolean("show_resident_id", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight, rowSpacing = documentRowSpacing, columnSpacing = documentColumnSpacing, labelValueSpacing = documentLabelValueSpacing)
+                    DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight, rowSpacing = documentRowSpacing, columnSpacing = documentColumnSpacing, labelValueSpacing = documentLabelValueSpacing, cardAlignment = documentCardAlignment, fieldAlignment = documentFieldAlignment)
                 }
                 "details" -> if (profileSettings.optBoolean("show_profile_details", true)) {
                     item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
@@ -463,7 +473,9 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     imageHeight: Float = 220f,
     rowSpacing: Float = 14f,
     columnSpacing: Float = 12f,
-    labelValueSpacing: Float = 3f
+    labelValueSpacing: Float = 3f,
+    cardAlignment: Alignment.Horizontal = Alignment.Start,
+    fieldAlignment: Alignment.Horizontal = Alignment.Start
 ) {
     val documentTextColor = colorFrom(textColorHex, MaterialTheme.colorScheme.onSurface)
     val imageUrl = if (showImage) data.optString("image_url") else ""
@@ -479,7 +491,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     Surface(
         color = colorFrom(cardColorHex, MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(cornerRadius.dp),
-        modifier = Modifier.fillMaxWidth(cardWidth),
+        modifier = Modifier.fillMaxWidth().wrapContentWidth(cardAlignment).fillMaxWidth(cardWidth),
         shadowElevation = 2.dp
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -523,7 +535,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     fields.chunked(fieldColumns).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(columnSpacing.dp)) {
                             pair.forEach { (label, value) ->
-                                Column(Modifier.weight(1f / fieldColumns)) {
+                                Column(Modifier.weight(1f / fieldColumns), horizontalAlignment = fieldAlignment) {
                                     Text(label, color = documentTextColor.copy(alpha = .72f), fontSize = 10.sp)
                                     Spacer(Modifier.height(labelValueSpacing.dp))
                                     Text(value, color = documentTextColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
