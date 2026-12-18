@@ -162,7 +162,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = primary,
                                 selectedTextColor = primary,
-                                indicatorColor = primary.copy(alpha = 0.12f),
+                                indicatorColor = Color.Transparent,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
