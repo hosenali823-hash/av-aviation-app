@@ -85,6 +85,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val surface = remember(design) { colorFrom(design.optString("surface_color"), Color.White) }
     val textColor = remember(design) { colorFrom(design.optString("text_color"), Color(0xFF1B2B24)) }
     val appName = design.optString("app_name").ifBlank { "AV Aviation" }
+    val logoAsset = design.optString("logo_asset")
 
     fun refresh(auth: String) { scope.launch {
         busy = true
@@ -118,7 +119,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             Column(Modifier.fillMaxSize().background(background)) {
                 Column(Modifier.fillMaxWidth().background(primary).padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(color = Color.White.copy(alpha = .15f), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(46.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Flight, null, tint = Color.White) } }
+                        Surface(color = Color.White.copy(alpha = .15f), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(46.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (logoAsset.isNotBlank()) RemoteProfileImage(logoAsset, "AV Aviation logo", Modifier.size(46.dp))
+                                else Icon(Icons.Default.Flight, null, tint = Color.White)
+                            }
+                        }
                         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(appName, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text(uiText(content, "header_tagline", "AVIATION SERVICES"), color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 2.sp) }
                         IconButton(onClick = { refresh(token!!) }, enabled = !busy) { Icon(Icons.Default.Refresh, uiText(content, "refresh_accessibility", "Refresh published data"), tint = Color.White) }
                         IconButton(onClick = { token = null; tab = "Home"; design = JSONObject(); content = JSONObject(); menu = JSONArray(); displayName = ""; username = ""; password = ""; error = ""; busy = false }) { Icon(Icons.Default.Logout, uiText(content, "logout_accessibility", "Sign out"), tint = Color.White) }
