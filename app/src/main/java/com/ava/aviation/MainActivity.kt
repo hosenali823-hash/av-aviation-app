@@ -240,7 +240,38 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 }
 @Composable private fun DataScreen(title: String, data: Any, content: Any, emptyKey: String) {
     val rows = flatten(data)
-    Column(Modifier.fillMaxSize().padding(18.dp)) { Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); if (rows.isEmpty()) Text(uiText(content, emptyKey, "No published items yet. Add content in Generator.")) else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(rows) { InfoCard(it.first, it.second) } } }
+    var selected by remember { mutableStateOf<Pair<String, String>?>(null) }
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        if (rows.isEmpty()) {
+            InfoCard(uiText(content, "empty_state_title", "Nothing to show yet"), uiText(content, emptyKey, "No published items yet. Add content in Generator."))
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(rows) { row ->
+                    Surface(onClick = { selected = row }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 1.dp) {
+                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(row.first, fontWeight = FontWeight.SemiBold)
+                                if (row.second.isNotBlank()) Text(row.second, color = Color.Gray, fontSize = 12.sp, maxLines = 2)
+                            }
+                            Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    selected?.let { row ->
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            title = { Text(row.first) },
+            text = { Text(row.second.ifBlank { uiText(content, "service_details_empty", "No additional information is available.") }) },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text(uiText(content, "Close", "Close")) } }
+        )
+    }
 }
 @Composable private fun ServiceCard(title: String, subtitle: String, onClick: () -> Unit) {
     Surface(onClick = onClick, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(15.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.FlightTakeoff, null, tint = Color(0xFF123B5D)); Spacer(Modifier.width(13.dp)); Column { Text(title, fontWeight = FontWeight.SemiBold); if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray) } }
