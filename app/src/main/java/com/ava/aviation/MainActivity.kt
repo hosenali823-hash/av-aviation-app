@@ -98,11 +98,11 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 Column(Modifier.fillMaxWidth().background(primary).padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(color = Color.White.copy(alpha = .15f), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(46.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Flight, null, tint = Color.White) } }
-                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(appName, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text("AVIATION SERVICES", color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 2.sp) }
-                        IconButton(onClick = { refresh(token!!) }, enabled = !busy) { Icon(Icons.Default.Refresh, "Refresh published data", tint = Color.White) }
-                        IconButton(onClick = { token = null; tab = "Home"; design = JSONObject(); content = JSONObject(); menu = JSONArray(); displayName = ""; username = ""; password = ""; error = ""; busy = false }) { Icon(Icons.Default.Logout, "Sign out", tint = Color.White) }
+                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(appName, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text(uiText(content, "header_tagline", "AVIATION SERVICES"), color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 2.sp) }
+                        IconButton(onClick = { refresh(token!!) }, enabled = !busy) { Icon(Icons.Default.Refresh, uiText(content, "refresh_accessibility", "Refresh published data"), tint = Color.White) }
+                        IconButton(onClick = { token = null; tab = "Home"; design = JSONObject(); content = JSONObject(); menu = JSONArray(); displayName = ""; username = ""; password = ""; error = ""; busy = false }) { Icon(Icons.Default.Logout, uiText(content, "logout_accessibility", "Sign out"), tint = Color.White) }
                     }
-                    Spacer(Modifier.height(16.dp)); Text("Welcome${if (displayName.isNotBlank()) ", $displayName" else ""}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text("Your aviation service workspace", color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
+                    Spacer(Modifier.height(16.dp)); Text(uiText(content, "header_welcome", "Welcome") + if (displayName.isNotBlank()) ", $displayName" else "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(uiText(content, "header_workspace_description", "Your aviation service workspace"), color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -150,5 +150,11 @@ private fun flatten(value: Any?): List<Pair<String,String>> {
     }
     return out
 }
-private fun uiText(data: Any?, key: String, fallback: String): String {\n    val root = data as? JSONObject ?: return fallback\n    val ui = root.optJSONObject("ui") ?: root\n    val value = ui.optString(key, fallback)\n    return if (value.isBlank()) fallback else value\n}\nprivate fun human(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
+private fun uiText(data: Any?, key: String, fallback: String): String {
+    val root = data as? JSONObject ?: return fallback
+    val ui = root.optJSONObject("ui") ?: root
+    val value = ui.optString(key, fallback)
+    return if (value.isBlank()) fallback else value
+}
+private fun human(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
 private fun colorFrom(s: String, fallback: Color): Color = try { Color(NativeColor.parseColor(if (s.startsWith("#")) s else "#$s")) } catch (_: Exception) { fallback }
