@@ -145,7 +145,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 private fun flatten(value: Any?): List<Pair<String,String>> {
     val out = mutableListOf<Pair<String,String>>()
     when (value) {
-        is JSONObject -> { val it = value.keys(); while (it.hasNext()) { val k = it.next(); val v = value.opt(k); if (v is JSONObject || v is JSONArray) out.addAll(flatten(v)) else if (v != null && v != JSONObject.NULL) out += human(k) to v.toString() } }
+        is JSONObject -> { val it = value.keys(); while (it.hasNext()) { val k = it.next(); val v = value.opt(k); if (k == "ui") continue; if (v is JSONObject || v is JSONArray) out.addAll(flatten(v)) else if (v != null && v != JSONObject.NULL) out += human(k) to v.toString() } }
         is JSONArray -> for (i in 0 until value.length()) { val v = value.opt(i); if (v is JSONObject) { val t = v.optString("title").ifBlank { v.optString("name").ifBlank { "Item ${i+1}" } }; val d = v.optString("description").ifBlank { v.optString("subtitle").ifBlank { v.optString("text") } }; out += t to d } else if (v != null && v != JSONObject.NULL) out += "Item ${i+1}" to v.toString() }
     }
     return out
