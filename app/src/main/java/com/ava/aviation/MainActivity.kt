@@ -2,9 +2,12 @@ package com.ava.aviation
 
 import android.os.Bundle
 import android.graphics.Color as NativeColor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +20,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -110,7 +115,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         "Home" -> HomeScreen(appName, menu, content, error)
                         "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty")
                         "Updates" -> DataScreen(uiText(content, "updates_title", "Published information"), content, content, "updates_empty")
-                        else -> Column(Modifier.fillMaxSize().padding(18.dp)) { Text(uiText(content, "profile_title", "Profile"), fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); InfoCard(uiText(content, "profile_display_name", "Display name"), displayName.ifBlank { "—" }); InfoCard(uiText(content, "profile_username", "Username"), username) }
+                        else -> ProfileScreen(content, displayName, username)
                     }
                 }
                 NavigationBar(containerColor = Color.White) {
@@ -119,6 +124,72 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = { Icon(icon, null) }, label = { Text(uiText(content, "nav_" + item.lowercase(), item)) })
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable private fun ProfileScreen(content: Any, loginName: String, username: String) {
+    val root = content as? JSONObject ?: JSONObject()
+    val profile = root.optJSONObject("profile") ?: JSONObject()
+    val name = profile.optString("name").ifBlank { loginName }.ifBlank { "—" }
+    val idNumber = profile.optString("id_number").ifBlank { "—" }
+    val photoUrl = profile.optString("profile_image_url")
+    val idPhotoUrl = profile.optString("digital_id_image_url")
+    val details = profile.optJSONObject("details") ?: JSONObject()
+    var showDigitalId by remember { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text(uiText(content, "profile_title", "Profile"), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 2.dp) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(112.dp))
+                    else Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = .12f), shape = RoundedCornerShape(60.dp), modifier = Modifier.size(112.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp)) }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(name, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(username, color = Color.Gray, fontSize = 13.sp)
+                }
+            }
+        }
+        item { InfoCard(uiText(content, "profile_display_name", "Full Name"), name) }
+        item { InfoCard(uiText(content, "profile_id_number", "ID Number"), idNumber) }
+        item { InfoCard(uiText(content, "profile_username", "Username"), username) }
+        if (details.length() > 0) {
+            item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+            val keys = details.keys().asSequence().toList()
+            items(keys) { key -> InfoCard(human(key), details.optString(key)) }
+        }
+        if (idPhotoUrl.isNotBlank()) item {
+            Button(onClick = { showDigitalId = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Badge, null); Spacer(Modifier.width(8.dp)); Text(uiText(content, "profile_view_digital_id", "View Digital ID"))
+            }
+        } else item { InfoCard(uiText(content, "profile_digital_id", "Digital ID"), uiText(content, "profile_digital_id_missing", "Digital ID image has not been added.")) }
+    }
+    if (showDigitalId) AlertDialog(
+        onDismissRequest = { showDigitalId = false },
+        title = { Text(uiText(content, "profile_digital_id", "Digital ID")) },
+        text = { RemoteProfileImage(idPhotoUrl, "Digital ID image", Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 420.dp)) },
+        confirmButton = { TextButton(onClick = { showDigitalId = false }) { Text("Close") } }
+    )
+}
+
+@Composable private fun RemoteProfileImage(url: String, description: String, modifier: Modifier = Modifier) {
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(url) { mutableStateOf(false) }
+    LaunchedEffect(url) {
+        bitmap = withContext(Dispatchers.IO) {
+            try { URL(url).openStream().use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
+        }
+        failed = bitmap == null
+    }
+    if (bitmap != null) {
+        Image(bitmap!!.asImageBitmap(), contentDescription = description, modifier = modifier, contentScale = ContentScale.Crop)
+    } else {
+        Surface(modifier = modifier, color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(14.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(if (failed) Icons.Default.BrokenImage else Icons.Default.Image, description, tint = Color.Gray, modifier = Modifier.size(42.dp))
             }
         }
     }
