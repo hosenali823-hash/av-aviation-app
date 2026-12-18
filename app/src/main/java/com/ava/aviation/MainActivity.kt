@@ -248,11 +248,11 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 @Composable private fun ProfileScreen(content: Any, loginName: String, username: String) {
     val root = content as? JSONObject ?: JSONObject()
     val profile = root.optJSONObject("profile") ?: JSONObject()
-    val name = profile.optString("name").ifBlank { loginName }.ifBlank { "—" }
-    val idNumber = profile.optString("id_number").ifBlank { "—" }
+    val residentId = root.optJSONObject("resident_id") ?: JSONObject()
+    val name = profile.optString("name").ifBlank { residentId.optString("name") }.ifBlank { loginName }.ifBlank { "—" }
+    val idNumber = profile.optString("id_number").ifBlank { residentId.optString("number") }.ifBlank { "—" }
     val photoUrl = profile.optString("profile_image_url")
     val details = profile.optJSONObject("details") ?: JSONObject()
-    val residentId = root.optJSONObject("resident_id") ?: JSONObject()
     val digitalNationality = residentId.optString("nationality").ifBlank { details.optString("nationality") }
     var showDigitalId by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
