@@ -155,10 +155,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
                         "Home" -> ProfileScreen(content, displayName, username)
-                        "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty")
-                        "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty")
-                        "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty")
-                        "Other" -> DataScreen(uiText(content, "other_title", "Other"), sectionData(content, "other"), content, "other_empty")
+                        "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty", menuDisplaySetting(menu, "layout", "grid"), menuDisplaySetting(menu, "button_position", "center"))
+                        "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty", "list", "start")
+                        "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty", "list", "start")
+                        "Other" -> DataScreen(uiText(content, "other_title", "Other"), sectionData(content, "other"), content, "other_empty", "list", "start")
                         else -> SettingsScreen(language, content) { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }
                     }
                 }
@@ -558,7 +558,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             confirmButton = { TextButton(onClick = { selectedService = null }) { Text(uiText(content, "Close", "Close")) } })
     }
 }
-@Composable private fun DataScreen(title: String, data: Any, content: Any, emptyKey: String) {
+@Composable private fun DataScreen(title: String, data: Any, content: Any, emptyKey: String, layout: String = "auto", buttonPosition: String = "center") {
     val rows = flatten(data)
     var selected by remember { mutableStateOf<Pair<String, String>?>(null) }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
@@ -566,12 +566,12 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         Spacer(Modifier.height(12.dp))
         if (rows.isEmpty()) {
             InfoCard(uiText(content, "empty_state_title", "Nothing to show yet"), uiText(content, emptyKey, "No published items yet. Add content in Generator."))
-        } else if (emptyKey == "services_empty") {
+        } else if (layout.equals("grid", true) || (layout == "auto" && emptyKey == "services_empty")) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 rows.take(60).chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first)) { selected = pair[0] }
-                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first)) { selected = pair[1] }
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first), buttonPosition) { selected = pair[0] }
+                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first), buttonPosition) { selected = pair[1] }
                         else Spacer(Modifier.weight(1f))
                     }
                 }
@@ -602,6 +602,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             confirmButton = { TextButton(onClick = { selected = null }) { Text(uiText(content, "Close", "Close")) } }
         )
     }
+}
+private fun menuDisplaySetting(data: Any, key: String, fallback: String): String {
+    val root = data as? JSONObject ?: return fallback
+    return root.optString(key).ifBlank { fallback }.lowercase()
 }
 private fun menuIconKey(data: Any, title: String): String {
     val root = data as? JSONObject ?: return "auto"
@@ -640,7 +644,7 @@ private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.co
     }
 }
 
-@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, iconKey: String = "auto", onClick: () -> Unit) {
+@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, iconKey: String = "auto", buttonPosition: String = "center", onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         color = MaterialTheme.colorScheme.surface,
@@ -650,7 +654,7 @@ private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.co
     ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = when (buttonPosition.lowercase()) { "start", "left" -> Alignment.Start; "end", "right" -> Alignment.End; else -> Alignment.CenterHorizontally },
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
