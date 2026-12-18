@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.graphics.Color as NativeColor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -23,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -160,10 +162,18 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 ) {
                     (design.optJSONArray("nav_order")?.let { arr -> (0 until arr.length()).map { arr.optString(it) }.filter { it in listOf("Home", "Services", "Family", "Worker", "Other") }.distinct() }?.takeIf { it.isNotEmpty() } ?: listOf("Home", "Services", "Family", "Worker", "Other")).forEach { item ->
                         val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Family" -> Icons.Default.FamilyRestroom; "Worker" -> Icons.Default.Work; else -> Icons.Default.MoreHoriz }
+                        val archiveIcon = when (item) { "Home" -> "Lg"; "Services" -> "Gv"; "Family" -> "KH"; "Worker" -> "HO"; else -> null }
                         NavigationBarItem(
                             selected = tab == item,
                             onClick = { tab = item },
-                            icon = { Icon(icon, null) },
+                            icon = {
+                                if (archiveIcon != null) ArchiveReferenceIcon(
+                                    archiveIcon,
+                                    Modifier.size(24.dp),
+                                    if (tab == item) primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    icon
+                                ) else Icon(icon, null)
+                            },
                             label = { Text(uiText(content, "nav_" + item.lowercase(), item), maxLines = 1, fontSize = 10.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = primary,
@@ -178,6 +188,29 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             }
         }
     }
+    }
+}
+
+
+@Composable private fun ArchiveReferenceIcon(
+    key: String,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    fallback: androidx.compose.ui.graphics.vector.ImageVector
+) {
+    val context = LocalContext.current
+    val bitmap = remember(key) {
+        try {
+            val json = JSONObject(context.assets.open("absher_reference_icons.json").bufferedReader().use { it.readText() })
+            val encoded = json.optString(key)
+            val bytes = Base64.decode(encoded, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) { null }
+    }
+    if (bitmap != null) {
+        Image(bitmap.asImageBitmap(), contentDescription = null, modifier = modifier, colorFilter = ColorFilter.tint(tint))
+    } else {
+        Icon(fallback, contentDescription = null, tint = tint, modifier = modifier)
     }
 }
 
