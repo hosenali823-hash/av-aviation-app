@@ -135,16 +135,19 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             Column(Modifier.fillMaxSize().background(background)) {
                 Column(Modifier.fillMaxWidth().background(primary).padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(color = Color.White.copy(alpha = .15f), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(46.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (logoAsset.isNotBlank()) RemoteProfileImage(logoAsset, "AV Aviation logo", Modifier.size(46.dp))
-                                else Icon(Icons.Default.Flight, null, tint = Color.White)
+                        if (design.optBoolean("show_header_logo", true)) {
+                            Surface(color = Color.White.copy(alpha = .15f), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(46.dp)) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    if (logoAsset.isNotBlank()) RemoteProfileImage(logoAsset, "AV Aviation logo", Modifier.size(46.dp))
+                                    else Icon(Icons.Default.Flight, null, tint = Color.White)
+                                }
                             }
+                            Spacer(Modifier.width(12.dp))
                         }
-                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(appName, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text(uiText(content, "header_tagline", "AVIATION SERVICES"), color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 2.sp) }
-                        IconButton(onClick = { refresh(token!!) }, enabled = !busy) { Icon(Icons.Default.Refresh, uiText(content, "refresh_accessibility", "Refresh published data"), tint = Color.White) }
+                        Column(Modifier.weight(1f)) { Text(appName, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text(uiText(content, "header_tagline", "AVIATION SERVICES"), color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 2.sp) }
+                        if (design.optBoolean("show_refresh_button", true)) IconButton(onClick = { refresh(token!!) }, enabled = !busy) { Icon(Icons.Default.Refresh, uiText(content, "refresh_accessibility", "Refresh published data"), tint = Color.White) }
                         IconButton(onClick = { tab = "Settings" }) { Icon(Icons.Default.Settings, uiText(content, "settings_title", "Settings"), tint = Color.White) }
-                        IconButton(onClick = { token = null; tab = "Home"; design = JSONObject(); content = JSONObject(); menu = JSONArray(); displayName = ""; username = ""; password = ""; error = ""; busy = false }) { Icon(Icons.Default.Logout, uiText(content, "logout_accessibility", "Sign out"), tint = Color.White) }
+                        if (design.optBoolean("show_logout_button", true)) IconButton(onClick = { token = null; tab = "Home"; design = JSONObject(); content = JSONObject(); menu = JSONArray(); displayName = ""; username = ""; password = ""; error = ""; busy = false }) { Icon(Icons.Default.Logout, uiText(content, "logout_accessibility", "Sign out"), tint = Color.White) }
                     }
                     Spacer(Modifier.height(16.dp)); Text(uiText(content, "header_welcome", "Welcome") + if (displayName.isNotBlank()) ", $displayName" else "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(uiText(content, "header_workspace_description", "Your aviation service workspace"), color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
                 }
