@@ -309,8 +309,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber) }
         item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username) }
         if (details.length() > 0) {
-            val keys = details.keys().asSequence().toList()
-            items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), details.optString(key)) }
+            val keys = details.keys().asSequence().filter { !it.endsWith("_ar") && !it.endsWith("_en") }.toList()
+            items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key)) }
         }
         item {
             Text(uiText(content, "profile_digital_id", "Digital ID"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -641,11 +641,41 @@ private fun serviceIconFor(title: String): androidx.compose.ui.graphics.vector.I
     Surface(onClick = onClick, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(15.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.FlightTakeoff, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(13.dp)); Column { Text(title, fontWeight = FontWeight.SemiBold); if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray) } }
 }
 @Composable private fun InfoCard(title: String, body: String) { Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(15.dp)) { Text(title, fontWeight = FontWeight.SemiBold); if (body.isNotBlank()) { Spacer(Modifier.height(4.dp)); Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) } } } }
+private fun localizedString(obj: JSONObject, key: String): String {
+    val preferred = if (appLanguage == "ar") "${key}_ar" else "${key}_en"
+    val alternate = if (appLanguage == "ar") "${key}_en" else "${key}_ar"
+    return obj.optString(preferred).ifBlank { obj.optString(key) }.ifBlank { obj.optString(alternate) }
+}
 private fun flatten(value: Any?): List<Pair<String,String>> {
     val out = mutableListOf<Pair<String,String>>()
     when (value) {
-        is JSONObject -> { val it = value.keys(); while (it.hasNext()) { val k = it.next(); val v = value.opt(k); if (k == "ui") continue; if (v is JSONObject || v is JSONArray) out.addAll(flatten(v)) else if (v != null && v != JSONObject.NULL) out += human(k) to v.toString() } }
-        is JSONArray -> for (i in 0 until value.length()) { val v = value.opt(i); if (v is JSONObject) { val t = v.optString("title").ifBlank { v.optString("name").ifBlank { "Item ${i+1}" } }; val d = v.optString("description").ifBlank { v.optString("subtitle").ifBlank { v.optString("text") } }; out += t to d } else if (v != null && v != JSONObject.NULL) out += "Item ${i+1}" to v.toString() }
+        is JSONObject -> {
+            val localizedItems = value.optJSONArray(if (appLanguage == "ar") "items_ar" else "items_en")
+                ?: value.optJSONArray("items")
+            if (localizedItems != null) return flatten(localizedItems)
+            val localizedSections = value.optJSONObject(if (appLanguage == "ar") "sections_ar" else "sections_en")
+            if (localizedSections != null) return flatten(localizedSections)
+            val it = value.keys()
+            while (it.hasNext()) {
+                val k = it.next()
+                if (k in setOf("ui", "ui_ar", "ui_en", "sections_ar", "sections_en", "items_ar", "items_en", "profile", "passport", "resident_id", "company")) continue
+                if (k.endsWith("_ar") || k.endsWith("_en")) continue
+                val v = value.opt(k)
+                if (v is JSONObject || v is JSONArray) out.addAll(flatten(v))
+                else if (v != null && v != JSONObject.NULL) {
+                    val label = localizedString(value, k.replace('_', ' '))
+                    out += (if (label.isBlank()) human(k) else label) to v.toString()
+                }
+            }
+        }
+        is JSONArray -> for (i in 0 until value.length()) {
+            val v = value.opt(i)
+            if (v is JSONObject) {
+                val t = localizedString(v, "title").ifBlank { localizedString(v, "name") }.ifBlank { "Item ${i+1}" }
+                val d = localizedString(v, "description").ifBlank { localizedString(v, "subtitle") }.ifBlank { localizedString(v, "text") }
+                out += t to d
+            } else if (v != null && v != JSONObject.NULL) out += "Item ${i+1}" to v.toString()
+        }
     }
     return out
 }
@@ -695,7 +725,15 @@ private fun localized(key: String, fallback: String): String {
 }
 private fun sectionData(data: Any, key: String): Any {
     val root = data as? JSONObject ?: return JSONObject()
-    return root.opt(key) ?: root.optJSONObject("sections")?.opt(key) ?: root.optJSONObject("pages")?.opt(key) ?: JSONObject()
+    val suffix = if (appLanguage == "ar") "_ar" else "_en"
+    return root.opt(key + suffix)
+        ?: root.optJSONObject(if (appLanguage == "ar") "sections_ar" else "sections_en")?.opt(key)
+        ?: root.optJSONObject("sections")?.opt(key + suffix)
+        ?: root.optJSONObject("sections")?.opt(key)
+        ?: root.optJSONObject("pages")?.opt(key + suffix)
+        ?: root.optJSONObject("pages")?.opt(key)
+        ?: root.opt(key)
+        ?: JSONObject()
 }
 private fun human(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
 private fun colorFrom(s: String, fallback: Color): Color = try { Color(NativeColor.parseColor(if (s.startsWith("#")) s else "#$s")) } catch (_: Exception) { fallback }
