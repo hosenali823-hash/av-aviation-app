@@ -539,9 +539,9 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             services.take(30).chunked(2).forEach { pair ->
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(menu, pair[0].first)) { selectedService = pair[0] }
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(menu, pair[0].first), iconImageUrl = menuItemValue(menu, pair[0].first, "icon_url")) { selectedService = pair[0] }
                         if (pair.size > 1) {
-                            ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(menu, pair[1].first)) { selectedService = pair[1] }
+                            ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(menu, pair[1].first), iconImageUrl = menuItemValue(menu, pair[1].first, "icon_url")) { selectedService = pair[1] }
                         } else {
                             Spacer(Modifier.weight(1f))
                         }
@@ -578,8 +578,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 rows.take(60).chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first), pagePosition, menuItemValue(data, pair[0].first, "button_color").ifBlank { pageButtonColor }, menuItemValue(data, pair[0].first, "text_color").ifBlank { pageTextColor }, menuItemValue(data, pair[0].first, "button_size").ifBlank { pageButtonSize }) { selected = pair[0] }
-                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first), pagePosition, menuItemValue(data, pair[1].first, "button_color").ifBlank { pageButtonColor }, menuItemValue(data, pair[1].first, "text_color").ifBlank { pageTextColor }, menuItemValue(data, pair[1].first, "button_size").ifBlank { pageButtonSize }) { selected = pair[1] }
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first), pagePosition, menuItemValue(data, pair[0].first, "button_color").ifBlank { pageButtonColor }, menuItemValue(data, pair[0].first, "text_color").ifBlank { pageTextColor }, menuItemValue(data, pair[0].first, "button_size").ifBlank { pageButtonSize }, menuItemValue(data, pair[0].first, "icon_url")) { selected = pair[0] }
+                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first), pagePosition, menuItemValue(data, pair[1].first, "button_color").ifBlank { pageButtonColor }, menuItemValue(data, pair[1].first, "text_color").ifBlank { pageTextColor }, menuItemValue(data, pair[1].first, "button_size").ifBlank { pageButtonSize }, menuItemValue(data, pair[1].first, "icon_url")) { selected = pair[1] }
                         else Spacer(Modifier.weight(1f))
                     }
                 }
@@ -666,7 +666,7 @@ private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.co
     }
 }
 
-@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, iconKey: String = "auto", buttonPosition: String = "center", buttonColorHex: String = "", textColorHex: String = "", buttonSize: String = "medium", onClick: () -> Unit) {
+@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, iconKey: String = "auto", buttonPosition: String = "center", buttonColorHex: String = "", textColorHex: String = "", buttonSize: String = "medium", iconImageUrl: String = "", onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         color = colorFrom(buttonColorHex, MaterialTheme.colorScheme.surface),
@@ -685,7 +685,8 @@ private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.co
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(serviceIconFor(title, iconKey), null, tint = colorFrom(textColorHex, MaterialTheme.colorScheme.primary), modifier = Modifier.size(when (buttonSize.lowercase()) { "small" -> 20.dp; "large" -> 32.dp; else -> 25.dp }))
+                    if (iconImageUrl.isNotBlank()) AsyncImage(model = iconImageUrl, contentDescription = "$title icon", modifier = Modifier.fillMaxSize())
+                    else Icon(serviceIconFor(title, iconKey), null, tint = colorFrom(textColorHex, MaterialTheme.colorScheme.primary), modifier = Modifier.size(when (buttonSize.lowercase()) { "small" -> 20.dp; "large" -> 32.dp; else -> 25.dp }))
                 }
             }
             Spacer(Modifier.height(10.dp))
