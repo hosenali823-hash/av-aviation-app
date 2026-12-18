@@ -253,7 +253,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val idNumber = profile.optString("id_number").ifBlank { residentId.optString("number") }.ifBlank { "—" }
     val photoUrl = profile.optString("profile_image_url")
     val details = profile.optJSONObject("details") ?: JSONObject()
-    val digitalNationality = residentId.optString("nationality").ifBlank { details.optString("nationality") }
+    val company = root.optJSONObject("company") ?: JSONObject()
+    val companyName = if (appLanguage == "ar") company.optString("name_ar").ifBlank { company.optString("name_en") } else company.optString("name_en").ifBlank { company.optString("name_ar") }
+    val companyRegistration = company.optString("registration_number")
+    val digitalNationality = localizedDocumentValue(residentId, "nationality").ifBlank { details.optString("nationality") }
     var showDigitalId by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(uiText(content, "profile_title", "Profile"), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
@@ -319,7 +322,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 shadowElevation = 2.dp
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, Modifier.fillMaxWidth())
+                    DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, Modifier.fillMaxWidth())
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
@@ -350,6 +353,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     idNumber: String,
     photoUrl: String,
     nationality: String,
+    companyName: String,
+    companyRegistration: String,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -362,8 +367,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 Icon(Icons.Default.VerifiedUser, null, tint = Color.White, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("AV AVIATION", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("DIGITAL PROFILE • SAMPLE", color = Color.White.copy(alpha = .78f), fontSize = 9.sp)
+                    Text(companyName.ifBlank { "AV AVIATION" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(if (appLanguage == "ar") "ملف رقمي • نموذج" else "DIGITAL PROFILE • SAMPLE", color = Color.White.copy(alpha = .78f), fontSize = 9.sp)
                 }
                 Icon(Icons.Default.Badge, null, tint = Color.White.copy(alpha = .9f), modifier = Modifier.size(28.dp))
             }
@@ -376,18 +381,23 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("NAME", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                    Text(if (appLanguage == "ar") "الاسم" else "NAME", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
                     Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("ID NUMBER", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                    Text(if (appLanguage == "ar") "رقم الهوية" else "ID NUMBER", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
                     Text(idNumber, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
             if (nationality.isNotBlank()) {
                 Divider(color = Color.White.copy(alpha = .25f))
-                Text("NATIONALITY", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                Text(if (appLanguage == "ar") "الجنسية" else "NATIONALITY", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
                 Text(nationality, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
-            Text("SAMPLE PREVIEW — NOT AN OFFICIAL ID", color = Color.White.copy(alpha = .72f), fontSize = 8.sp)
+            if (companyRegistration.isNotBlank()) {
+                Divider(color = Color.White.copy(alpha = .25f))
+                Text(if (appLanguage == "ar") "رقم تسجيل الشركة" else "COMPANY REGISTRATION NUMBER", color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                Text(companyRegistration, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+            Text(if (appLanguage == "ar") "معاينة تجريبية — ليست وثيقة حكومية رسمية" else "SAMPLE PREVIEW — NOT AN OFFICIAL ID", color = Color.White.copy(alpha = .72f), fontSize = 8.sp)
         }
     }
 }
@@ -407,7 +417,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         "expiry_date" to uiText(content, "document_expiry_date", "Expiry date"),
         "nationality" to uiText(content, "document_nationality", "Nationality")
     ).mapNotNull { (key, label) ->
-        data.optString(key).takeIf { it.isNotBlank() }?.let { label to it }
+        localizedDocumentValue(data, key).takeIf { it.isNotBlank() }?.let { label to it }
     }
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -637,6 +647,10 @@ private fun flatten(value: Any?): List<Pair<String,String>> {
         is JSONArray -> for (i in 0 until value.length()) { val v = value.opt(i); if (v is JSONObject) { val t = v.optString("title").ifBlank { v.optString("name").ifBlank { "Item ${i+1}" } }; val d = v.optString("description").ifBlank { v.optString("subtitle").ifBlank { v.optString("text") } }; out += t to d } else if (v != null && v != JSONObject.NULL) out += "Item ${i+1}" to v.toString() }
     }
     return out
+}
+private fun localizedDocumentValue(data: JSONObject, key: String): String {
+    val localizedKey = if (appLanguage == "ar") "${key}_ar" else "${key}_en"
+    return data.optString(localizedKey).ifBlank { data.optString(key) }
 }
 private fun uiText(data: Any?, key: String, fallback: String): String {
     val root = data as? JSONObject ?: JSONObject()
