@@ -223,20 +223,27 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 
 @Composable private fun HomeScreen(name: String, menu: Any, content: Any, error: String) {
     val services = flatten(menu); val updates = flatten(content)
+    var selectedService by remember { mutableStateOf<Pair<String, String>?>(null) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp)) { Text(uiText(content, "home_welcome_prefix", "Welcome to"), color = Color.White.copy(alpha = .8f)); Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)); Text(uiText(content, "home_welcome_description", "Access your available aviation services in one place."), color = Color.White.copy(alpha = .9f), fontSize = 13.sp) } } }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
         item { Text(uiText(content, "home_services_heading", "Quick services"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
-        if (services.isEmpty()) item { InfoCard(uiText(content, "services_empty_title", "No services published"), uiText(content, "services_empty", "Add menu items in Generator and publish them.")) } else items(services.take(30)) { ServiceCard(it.first, it.second) }
+        if (services.isEmpty()) item { InfoCard(uiText(content, "services_empty_title", "No services published"), uiText(content, "services_empty", "Add menu items in Generator and publish them.")) } else items(services.take(30)) { service -> ServiceCard(service.first, service.second) { selectedService = service } }
         if (updates.isNotEmpty()) { item { Text(uiText(content, "home_updates_heading", "Published information"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }; items(updates.take(20)) { InfoCard(it.first, it.second) } }
+    }
+    selectedService?.let { service ->
+        AlertDialog(onDismissRequest = { selectedService = null },
+            title = { Text(service.first) },
+            text = { Text(service.second.ifBlank { uiText(content, "service_details_empty", "No additional information is available.") }) },
+            confirmButton = { TextButton(onClick = { selectedService = null }) { Text(uiText(content, "Close", "Close")) } })
     }
 }
 @Composable private fun DataScreen(title: String, data: Any, content: Any, emptyKey: String) {
     val rows = flatten(data)
     Column(Modifier.fillMaxSize().padding(18.dp)) { Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); if (rows.isEmpty()) Text(uiText(content, emptyKey, "No published items yet. Add content in Generator.")) else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(rows) { InfoCard(it.first, it.second) } } }
 }
-@Composable private fun ServiceCard(title: String, subtitle: String) {
-    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(15.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.FlightTakeoff, null, tint = Color(0xFF123B5D)); Spacer(Modifier.width(13.dp)); Column { Text(title, fontWeight = FontWeight.SemiBold); if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray) } }
+@Composable private fun ServiceCard(title: String, subtitle: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(15.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.FlightTakeoff, null, tint = Color(0xFF123B5D)); Spacer(Modifier.width(13.dp)); Column { Text(title, fontWeight = FontWeight.SemiBold); if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray) } }
 }
 @Composable private fun InfoCard(title: String, body: String) { Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(15.dp)) { Text(title, fontWeight = FontWeight.SemiBold); if (body.isNotBlank()) { Spacer(Modifier.height(4.dp)); Text(body, color = Color(0xFF687887), fontSize = 13.sp) } } } }
 private fun flatten(value: Any?): List<Pair<String,String>> {
