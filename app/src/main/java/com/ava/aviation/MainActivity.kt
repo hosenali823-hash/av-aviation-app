@@ -35,6 +35,11 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -70,7 +75,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     var token by remember { mutableStateOf<String?>(null) }
     var username by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Home") }
+    var error by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Home") }; var loginSuccess by remember { mutableStateOf(false) }
     var design by remember { mutableStateOf(JSONObject()) }; var content by remember { mutableStateOf<Any>(JSONObject()) }; var menu by remember { mutableStateOf<Any>(JSONArray()) }
     val scope = rememberCoroutineScope()
     val primary = remember(design) {
@@ -122,7 +127,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text(localized("password", "Password")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), leadingIcon = { Icon(Icons.Default.Lock, null) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                     if (error.isNotBlank()) { Spacer(Modifier.height(10.dp)); Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
                     Spacer(Modifier.height(18.dp))
-                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else Text(localized("sign_in", "Sign in"), fontWeight = FontWeight.Bold) }
+                    Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { loginSuccess = true; delay(900); token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; loginSuccess = false; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else if (loginSuccess) LottieStatusAnimation("success_animation_no_bg.json", Modifier.size(30.dp)) else Text(localized("sign_in", "Sign in"), fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.height(16.dp)); Text(localized("independent_app", "Independent AV Aviation application"), fontSize = 11.sp, color = Color.Gray)
                 }
             }
@@ -191,6 +196,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
 }
 
+
+@Composable private fun LottieStatusAnimation(assetName: String, modifier: Modifier = Modifier) {
+    val composition by rememberLottieComposition(LottieCompositionSpec.Asset(assetName))
+    val progress by animateLottieCompositionAsState(composition, iterations = 1)
+    if (composition != null) {
+        LottieAnimation(composition = composition, progress = { progress }, modifier = modifier)
+    } else {
+        CircularProgressIndicator(modifier = modifier, strokeWidth = 2.dp)
+    }
+}
 
 @Composable private fun ArchiveReferenceIcon(
     key: String,
