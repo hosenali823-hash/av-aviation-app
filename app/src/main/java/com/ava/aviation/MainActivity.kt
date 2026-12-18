@@ -277,7 +277,22 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         item { Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp)) { Text(uiText(content, "home_welcome_prefix", "Welcome to"), color = Color.White.copy(alpha = .8f)); Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)); Text(uiText(content, "home_welcome_description", "Access your available aviation services in one place."), color = Color.White.copy(alpha = .9f), fontSize = 13.sp) } } }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
         item { Text(uiText(content, "home_services_heading", "Quick services"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
-        if (services.isEmpty()) item { InfoCard(uiText(content, "services_empty_title", "No services published"), uiText(content, "services_empty", "Add menu items in Generator and publish them.")) } else items(services.take(30)) { service -> ServiceCard(service.first, service.second) { selectedService = service } }
+        if (services.isEmpty()) {
+            item { InfoCard(uiText(content, "services_empty_title", "No services published"), uiText(content, "services_empty", "Add menu items in Generator and publish them.")) }
+        } else {
+            services.take(30).chunked(2).forEach { pair ->
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f)) { selectedService = pair[0] }
+                        if (pair.size > 1) {
+                            ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f)) { selectedService = pair[1] }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
         if (updates.isNotEmpty()) { item { Text(uiText(content, "home_updates_heading", "Published information"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }; items(updates.take(20)) { InfoCard(it.first, it.second) } }
     }
     selectedService?.let { service ->
@@ -320,6 +335,37 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             text = { Text(row.second.ifBlank { uiText(content, "service_details_empty", "No additional information is available.") }) },
             confirmButton = { TextButton(onClick = { selected = null }) { Text(uiText(content, "Close", "Close")) } }
         )
+    }
+}
+@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 1.dp,
+        modifier = modifier.heightIn(min = 126.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.size(48.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.FlightTakeoff, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2)
+            if (subtitle.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            }
+        }
     }
 }
 @Composable private fun ServiceCard(title: String, subtitle: String, onClick: () -> Unit) {
