@@ -685,7 +685,7 @@ private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.co
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    if (iconImageUrl.isNotBlank()) AsyncImage(model = iconImageUrl, contentDescription = "$title icon", modifier = Modifier.fillMaxSize())
+                    if (iconImageUrl.isNotBlank()) RemoteProfileImage(iconImageUrl, "$title icon", Modifier.fillMaxSize())
                     else Icon(serviceIconFor(title, iconKey), null, tint = colorFrom(textColorHex, MaterialTheme.colorScheme.primary), modifier = Modifier.size(when (buttonSize.lowercase()) { "small" -> 20.dp; "large" -> 32.dp; else -> 25.dp }))
                 }
             }
