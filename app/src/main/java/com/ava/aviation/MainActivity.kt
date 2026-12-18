@@ -108,15 +108,15 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
                         "Home" -> HomeScreen(appName, menu, content, error)
-                        "Services" -> DataScreen("Services", menu)
-                        "Updates" -> DataScreen("Published information", content)
-                        else -> Column(Modifier.fillMaxSize().padding(18.dp)) { Text("Profile", fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); InfoCard("Display name", displayName.ifBlank { "—" }); InfoCard("Username", username) }
+                        "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty")
+                        "Updates" -> DataScreen(uiText(content, "updates_title", "Published information"), content, content, "updates_empty")
+                        else -> Column(Modifier.fillMaxSize().padding(18.dp)) { Text(uiText(content, "profile_title", "Profile"), fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); InfoCard(uiText(content, "profile_display_name", "Display name"), displayName.ifBlank { "—" }); InfoCard(uiText(content, "profile_username", "Username"), username) }
                     }
                 }
                 NavigationBar(containerColor = Color.White) {
                     listOf("Home", "Services", "Updates", "Profile").forEach { item ->
                         val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Updates" -> Icons.Default.Article; else -> Icons.Default.Person }
-                        NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = { Icon(icon, null) }, label = { Text(item) })
+                        NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = { Icon(icon, null) }, label = { Text(uiText(content, "nav_" + item.lowercase(), item)) })
                     }
                 }
             }
@@ -127,16 +127,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 @Composable private fun HomeScreen(name: String, menu: Any, content: Any, error: String) {
     val services = flatten(menu); val updates = flatten(content)
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp)) { Text("Welcome to", color = Color.White.copy(alpha = .8f)); Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)); Text("Access your available aviation services in one place.", color = Color.White.copy(alpha = .9f), fontSize = 13.sp) } } }
+        item { Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp)) { Text(uiText(content, "home_welcome_prefix", "Welcome to"), color = Color.White.copy(alpha = .8f)); Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)); Text(uiText(content, "home_welcome_description", "Access your available aviation services in one place."), color = Color.White.copy(alpha = .9f), fontSize = 13.sp) } } }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
-        item { Text("Quick services", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
-        if (services.isEmpty()) item { InfoCard("No services published", "Add menu items in Generator and publish them.") } else items(services.take(30)) { ServiceCard(it.first, it.second) }
-        if (updates.isNotEmpty()) { item { Text("Published information", fontWeight = FontWeight.Bold, fontSize = 18.sp) }; items(updates.take(20)) { InfoCard(it.first, it.second) } }
+        item { Text(uiText(content, "home_services_heading", "Quick services"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+        if (services.isEmpty()) item { InfoCard(uiText(content, "services_empty_title", "No services published"), uiText(content, "services_empty", "Add menu items in Generator and publish them.")) } else items(services.take(30)) { ServiceCard(it.first, it.second) }
+        if (updates.isNotEmpty()) { item { Text(uiText(content, "home_updates_heading", "Published information"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }; items(updates.take(20)) { InfoCard(it.first, it.second) } }
     }
 }
-@Composable private fun DataScreen(title: String, data: Any) {
+@Composable private fun DataScreen(title: String, data: Any, content: Any, emptyKey: String) {
     val rows = flatten(data)
-    Column(Modifier.fillMaxSize().padding(18.dp)) { Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); if (rows.isEmpty()) Text("No published items yet. Add content in Generator.") else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(rows) { InfoCard(it.first, it.second) } } }
+    Column(Modifier.fillMaxSize().padding(18.dp)) { Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); if (rows.isEmpty()) Text(uiText(content, emptyKey, "No published items yet. Add content in Generator.")) else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(rows) { InfoCard(it.first, it.second) } } }
 }
 @Composable private fun ServiceCard(title: String, subtitle: String) {
     Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(15.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.FlightTakeoff, null, tint = Color(0xFF123B5D)); Spacer(Modifier.width(13.dp)); Column { Text(title, fontWeight = FontWeight.SemiBold); if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray) }; Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray) } }
@@ -150,5 +150,5 @@ private fun flatten(value: Any?): List<Pair<String,String>> {
     }
     return out
 }
-private fun human(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
+private fun uiText(data: Any?, key: String, fallback: String): String {\n    val root = data as? JSONObject ?: return fallback\n    val ui = root.optJSONObject("ui") ?: root\n    val value = ui.optString(key, fallback)\n    return if (value.isBlank()) fallback else value\n}\nprivate fun human(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
 private fun colorFrom(s: String, fallback: Color): Color = try { Color(NativeColor.parseColor(if (s.startsWith("#")) s else "#$s")) } catch (_: Exception) { fallback }
