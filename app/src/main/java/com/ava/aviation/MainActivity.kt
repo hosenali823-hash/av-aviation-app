@@ -682,6 +682,7 @@ private fun flatten(value: Any?): List<Pair<String,String>> {
         is JSONArray -> for (i in 0 until value.length()) {
             val v = value.opt(i)
             if (v is JSONObject) {
+                if (!v.optBoolean("visible", true)) continue
                 val t = localizedString(v, "title").ifBlank { localizedString(v, "name") }.ifBlank { "Item ${i+1}" }
                 val d = localizedString(v, "description").ifBlank { localizedString(v, "subtitle") }.ifBlank { localizedString(v, "text") }
                 out += t to d
