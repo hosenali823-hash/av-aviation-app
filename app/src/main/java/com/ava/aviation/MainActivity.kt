@@ -570,8 +570,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 rows.take(60).chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first), buttonPosition) { selected = pair[0] }
-                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first), buttonPosition) { selected = pair[1] }
+                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first), buttonPosition, menuItemValue(data, pair[0].first, "button_color"), menuItemValue(data, pair[0].first, "text_color"), menuItemValue(data, pair[0].first, "button_size")) { selected = pair[0] }
+                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first), buttonPosition, menuItemValue(data, pair[1].first, "button_color"), menuItemValue(data, pair[1].first, "text_color"), menuItemValue(data, pair[1].first, "button_size")) { selected = pair[1] }
                         else Spacer(Modifier.weight(1f))
                     }
                 }
@@ -606,6 +606,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 private fun menuDisplaySetting(data: Any, key: String, fallback: String): String {
     val root = data as? JSONObject ?: return fallback
     return root.optString(key).ifBlank { fallback }.lowercase()
+}
+private fun menuItemValue(data: Any, title: String, key: String): String {
+    val root = data as? JSONObject ?: return ""
+    val arrays = listOf("items_en", "items_ar", "items").mapNotNull { root.optJSONArray(it) }
+    for (array in arrays) for (i in 0 until array.length()) {
+        val item = array.optJSONObject(i) ?: continue
+        val itemTitle = localizedString(item, "title").ifBlank { localizedString(item, "name") }
+        if (itemTitle == title) return item.optString(key)
+    }
+    return ""
 }
 private fun menuIconKey(data: Any, title: String): String {
     val root = data as? JSONObject ?: return "auto"
@@ -644,13 +654,13 @@ private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.co
     }
 }
 
-@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, iconKey: String = "auto", buttonPosition: String = "center", onClick: () -> Unit) {
+@Composable private fun ServiceGridCard(title: String, subtitle: String, modifier: Modifier = Modifier, iconKey: String = "auto", buttonPosition: String = "center", buttonColorHex: String = "", textColorHex: String = "", buttonSize: String = "medium", onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        color = MaterialTheme.colorScheme.surface,
+        color = colorFrom(buttonColorHex, MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp),
         shadowElevation = 1.dp,
-        modifier = modifier.heightIn(min = 126.dp)
+        modifier = modifier.heightIn(min = when (buttonSize.lowercase()) { "small" -> 88.dp; "large" -> 168.dp; else -> 126.dp })
     ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 14.dp),
@@ -663,14 +673,14 @@ private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.co
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(serviceIconFor(title, iconKey), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                    Icon(serviceIconFor(title, iconKey), null, tint = colorFrom(textColorHex, MaterialTheme.colorScheme.primary), modifier = Modifier.size(when (buttonSize.lowercase()) { "small" -> 20.dp; "large" -> 32.dp; else -> 25.dp }))
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2)
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = when (buttonSize.lowercase()) { "small" -> 11.sp; "large" -> 16.sp; else -> 13.sp }, color = colorFrom(textColorHex, MaterialTheme.colorScheme.onSurface), maxLines = 2)
             if (subtitle.isNotBlank()) {
                 Spacer(Modifier.height(3.dp))
-                Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                Text(subtitle, fontSize = 10.sp, color = colorFrom(textColorHex, MaterialTheme.colorScheme.onSurfaceVariant), maxLines = 2)
             }
         }
     }
