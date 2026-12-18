@@ -304,37 +304,39 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             }
         }
         if (profileSettings.optBoolean("show_profile_details", true)) item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-        if (profileSettings.optBoolean("show_passport", true)) item {
-            DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor)
-        }
-        if (profileSettings.optBoolean("show_resident_id", true)) item {
-            DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor)
-        }
-        if (profileSettings.optBoolean("show_profile_details", true)) item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name) }
-        if (profileSettings.optBoolean("show_profile_details", true)) item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber) }
-        if (profileSettings.optBoolean("show_profile_details", true)) item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username) }
-        if (profileSettings.optBoolean("show_profile_details", true) && details.length() > 0) {
-            val keys = details.keys().asSequence().filter { !it.endsWith("_ar") && !it.endsWith("_en") }.toList()
-            items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key)) }
-        }
-        if (profileSettings.optBoolean("show_digital_id", true)) item {
-            Text(uiText(content, "profile_digital_id", "Digital ID"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                onClick = { showDigitalId = true },
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth(),
-                shadowElevation = 2.dp
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth(), digitalIdColor)
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
-                        Text(uiText(content, "profile_view_digital_id", "View Digital ID"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Icon(Icons.Default.OpenInFull, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        val profileOrder = profileSettings.optString("section_order", "passport,resident_id,details,digital_id").split(",").map { it.trim().lowercase() }
+        profileOrder.forEach { section ->
+            when (section) {
+                "passport" -> if (profileSettings.optBoolean("show_passport", true)) item {
+                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor)
+                }
+                "resident_id" -> if (profileSettings.optBoolean("show_resident_id", true)) item {
+                    DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor)
+                }
+                "details" -> if (profileSettings.optBoolean("show_profile_details", true)) {
+                    item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                    item { ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name) }
+                    item { ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber) }
+                    item { ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username) }
+                    if (details.length() > 0) {
+                        val keys = details.keys().asSequence().filter { !it.endsWith("_ar") && !it.endsWith("_en") }.toList()
+                        items(keys) { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key)) }
+                    }
+                }
+                "digital_id" -> if (profileSettings.optBoolean("show_digital_id", true)) item {
+                    Text(uiText(content, "profile_digital_id", "Digital ID"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Surface(onClick = { showDigitalId = true }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 2.dp) {
+                        Column(Modifier.padding(16.dp)) {
+                            DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth(), digitalIdColor)
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Text(uiText(content, "profile_view_digital_id", "View Digital ID"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Icon(Icons.Default.OpenInFull, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
                 }
             }
