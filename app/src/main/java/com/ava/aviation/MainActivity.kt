@@ -566,6 +566,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val pageHeaderColor = pageSetting(styleData, pageKey, "header_color", "")
     val pageButtonColor = pageSetting(styleData, pageKey, "button_color", "")
     val pageTextColor = pageSetting(styleData, pageKey, "text_color", "")
+    val pageCardColor = pageSetting(styleData, pageKey, "card_color", "")
     val pageButtonSize = pageSetting(styleData, pageKey, "button_size", "medium")
     var selected by remember { mutableStateOf<Pair<String, String>?>(null) }
     Column(Modifier.fillMaxSize().background(colorFrom(pageBackground, MaterialTheme.colorScheme.background)).padding(18.dp)) {
@@ -586,7 +587,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(rows) { row ->
-                    Surface(onClick = { selected = row }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 1.dp) {
+                    Surface(onClick = { selected = row }, color = colorFrom(pageCardColor, MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 1.dp) {
                         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(12.dp))
@@ -679,7 +680,7 @@ private fun serviceIconFor(title: String, iconKey: String = "auto"): androidx.co
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = colorFrom(buttonColorHex, MaterialTheme.colorScheme.primaryContainer),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.size(48.dp)
             ) {
