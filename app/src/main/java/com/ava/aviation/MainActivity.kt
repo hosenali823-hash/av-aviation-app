@@ -136,6 +136,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         }
                         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(appName, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text(uiText(content, "header_tagline", "AVIATION SERVICES"), color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 2.sp) }
                         IconButton(onClick = { refresh(token!!) }, enabled = !busy) { Icon(Icons.Default.Refresh, uiText(content, "refresh_accessibility", "Refresh published data"), tint = Color.White) }
+                        IconButton(onClick = { tab = "Settings" }) { Icon(Icons.Default.Settings, uiText(content, "settings_title", "Settings"), tint = Color.White) }
                         IconButton(onClick = { token = null; tab = "Home"; design = JSONObject(); content = JSONObject(); menu = JSONArray(); displayName = ""; username = ""; password = ""; error = ""; busy = false }) { Icon(Icons.Default.Logout, uiText(content, "logout_accessibility", "Sign out"), tint = Color.White) }
                     }
                     Spacer(Modifier.height(16.dp)); Text(uiText(content, "header_welcome", "Welcome") + if (displayName.isNotBlank()) ", $displayName" else "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(uiText(content, "header_workspace_description", "Your aviation service workspace"), color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
@@ -143,10 +144,11 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        "Home" -> HomeScreen(appName, menu, content, error)
+                        "Home" -> ProfileScreen(content, displayName, username)
                         "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty")
-                        "Updates" -> DataScreen(uiText(content, "updates_title", "Published information"), content, content, "updates_empty")
-                        "Profile" -> ProfileScreen(content, displayName, username)
+                        "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty")
+                        "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty")
+                        "Other" -> DataScreen(uiText(content, "other_title", "Other"), sectionData(content, "other"), content, "other_empty")
                         else -> SettingsScreen(language) { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }
                     }
                 }
@@ -156,8 +158,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     tonalElevation = 4.dp,
                     modifier = Modifier.height(76.dp)
                 ) {
-                    (design.optJSONArray("nav_order")?.let { arr -> (0 until arr.length()).map { arr.optString(it) }.filter { it in listOf("Home", "Services", "Updates", "Profile", "Settings") }.distinct() }?.takeIf { it.isNotEmpty() } ?: listOf("Home", "Services", "Updates", "Profile", "Settings")).forEach { item ->
-                        val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Updates" -> Icons.Default.Article; "Profile" -> Icons.Default.Person; else -> Icons.Default.Settings }
+                    (design.optJSONArray("nav_order")?.let { arr -> (0 until arr.length()).map { arr.optString(it) }.filter { it in listOf("Home", "Services", "Family", "Worker", "Other") }.distinct() }?.takeIf { it.isNotEmpty() } ?: listOf("Home", "Services", "Family", "Worker", "Other")).forEach { item ->
+                        val icon = when (item) { "Home" -> Icons.Default.Home; "Services" -> Icons.Default.GridView; "Family" -> Icons.Default.FamilyRestroom; "Worker" -> Icons.Default.Work; else -> Icons.Default.MoreHoriz }
                         NavigationBarItem(
                             selected = tab == item,
                             onClick = { tab = item },
@@ -584,6 +586,10 @@ private fun localized(key: String, fallback: String): String {
         "services_empty_title" to "لا توجد خدمات منشورة", "services_empty" to "أضف عناصر القائمة من المولّد ثم انشرها.",
         "updates_empty" to "لا توجد عناصر منشورة حالياً.", "Close" to "إغلاق"
     )[key] ?: fallback
+}
+private fun sectionData(data: Any, key: String): Any {
+    val root = data as? JSONObject ?: return JSONObject()
+    return root.opt(key) ?: root.optJSONObject("sections")?.opt(key) ?: root.optJSONObject("pages")?.opt(key) ?: JSONObject()
 }
 private fun human(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
 private fun colorFrom(s: String, fallback: Color): Color = try { Color(NativeColor.parseColor(if (s.startsWith("#")) s else "#$s")) } catch (_: Exception) { fallback }
