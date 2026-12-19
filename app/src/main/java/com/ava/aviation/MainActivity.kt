@@ -580,10 +580,10 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     }
                 }
             }
-            item { ProfileMenuRow(if (ar) "تأشيرتي" else "My Visa", Icons.Default.Description) { onPageChange("personal") } }
-            item { ProfileMenuRow(if (ar) "رخصة القيادة" else "My Driving License", Icons.Default.CreditCard) { onPageChange("personal") } }
-            item { ProfileMenuRow(if (ar) "سجلات السفر" else "My Travel Records", Icons.Default.Flight) { onPageChange("personal") } }
-            item { ProfileMenuRow(if (ar) "بيانات العمل" else "Work Details", Icons.Default.Group) { onPageChange("personal") } }
+            item { ProfileMenuRow(if (ar) "تأشيرتي" else "My Visa", Icons.Default.Description) { onPageChange("visa") } }
+            item { ProfileMenuRow(if (ar) "رخصة القيادة" else "My Driving License", Icons.Default.CreditCard) { onPageChange("license") } }
+            item { ProfileMenuRow(if (ar) "سجلات السفر" else "My Travel Records", Icons.Default.Flight) { onPageChange("travel") } }
+            item { ProfileMenuRow(if (ar) "بيانات العمل" else "Work Details", Icons.Default.Group) { onPageChange("work") } }
         }
         "passport", "resident" -> {
             val isPassport = page == "passport"; val data = if (isPassport) passport else resident
@@ -615,7 +615,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     }
                 }
             }
-            listOf(if (ar) "بيانات الكفيل" else "Sponsor Details", if (ar) "التأمين الصحي" else "Health Insurance", if (ar) "تفاصيل الحج" else "Hajj Details").forEach { label -> item { ProfileMenuRow(label, Icons.Default.Info) { onPageChange("personal") } } }
+            listOf(if (ar) "بيانات الكفيل" else "Sponsor Details", if (ar) "التأمين الصحي" else "Health Insurance", if (ar) "تفاصيل الحج" else "Hajj Details").forEach { label -> item { ProfileMenuRow(label, Icons.Default.Info) { onPageChange(if (label == (if (ar) "بيانات الكفيل" else "Sponsor Details")) "sponsor" else if (label == (if (ar) "التأمين الصحي" else "Health Insurance")) "insurance" else "hajj") } } }
         }
     }
 }
