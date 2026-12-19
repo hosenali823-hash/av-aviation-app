@@ -405,7 +405,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         }
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { onNavigateTab("Services") }) { Icon(Icons.Default.Search, "Search services", tint = mint, modifier = Modifier.size(25.dp)) }
-                        IconButton(onClick = { onPageChange("personal") }) { Icon(Icons.Default.Settings, "Settings", tint = mint, modifier = Modifier.size(25.dp)) }
+                        IconButton(onClick = { onNavigateTab("Settings") }) { Icon(Icons.Default.Settings, "Settings", tint = mint, modifier = Modifier.size(25.dp)) }
                         IconButton(onClick = { }) { Icon(Icons.Default.NotificationsNone, "Notifications", tint = mint, modifier = Modifier.size(25.dp)) }
                     }
                     Surface(
