@@ -75,7 +75,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     var token by remember { mutableStateOf<String?>(null) }
     var username by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Home") }; var loginSuccess by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Home") }; var loginSuccess by remember { mutableStateOf(false) }; var showLogin by remember { mutableStateOf(false) }; var preLoginSettings by remember { mutableStateOf(false) }
     var design by remember { mutableStateOf(JSONObject()) }; var content by remember { mutableStateOf<Any>(JSONObject()) }; var menu by remember { mutableStateOf<Any>(JSONArray()) }
     val scope = rememberCoroutineScope()
     val primary = remember(design) {
@@ -132,7 +132,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     if (error.isNotBlank()) { Spacer(Modifier.height(10.dp)); Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
                     Spacer(Modifier.height(18.dp))
                     Button(onClick = { scope.launch { busy = true; error = ""; val r = withContext(Dispatchers.IO) { request("/api/app/login", "POST", JSONObject().put("username", username.trim()).put("password", password)) }; busy = false; if (r.json != null) { loginSuccess = true; delay(900); token = r.json!!.optString("token"); displayName = r.json!!.optJSONObject("user")?.optString("display_name").orEmpty(); password = ""; loginSuccess = false; refresh(token!!) } else error = r.error ?: "Login failed" } }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(loginButtonHeight.dp), shape = RoundedCornerShape(14.dp)) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else if (loginSuccess) LottieStatusAnimation("success_animation_no_bg.json", Modifier.size(30.dp)) else Text(uiText(content, "sign_in", localized("sign_in", "Sign in")), fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.height(16.dp)); Text(localized("independent_app", "Independent AV Aviation application"), fontSize = 11.sp, color = Color.Gray)
+                    Spacer(Modifier.height(16.dp)); TextButton(onClick = { showLogin = false }) { Text(if (language == "ar") "العودة للرئيسية" else "Back to Home", color = Color(0xFF9EDCC6)) }
                 }
             }
         } else {
@@ -243,12 +243,92 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
 }
 
-@Composable private fun SettingsScreen(language: String, content: Any, onLanguageChange: (String) -> Unit) {
+
+@Composable private fun LandingScreen(
+    appName: String,
+    logoAsset: String,
+    language: String,
+    content: Any,
+    onSettings: () -> Unit,
+    onLogin: () -> Unit
+) {
+    val ar = language == "ar"
+    val green = Color(0xFF00663D)
+    val mint = Color(0xFF9EDCC6)
+    val dark = Color(0xFF191919)
+    val card = Color(0xFF303536)
+    val serviceNames = if (ar) listOf("إدارة الهوية الرقمية", "أبشر سفر للزوار", "خدمات التوثيق", "عرض الوثائق الرقمية", "خدمات الجوازات", "الخدمات العامة") else listOf("Manage Digital Identity", "Visitor Travel Services", "Authentication Services", "View Digital Documents", "Passport Services", "Public Services")
+    val serviceIcons = listOf(Icons.Default.Person, Icons.Default.Map, Icons.Default.Fingerprint, Icons.Default.QrCode, Icons.Default.MenuBook, Icons.Default.GridView)
+    LazyColumn(Modifier.fillMaxSize().background(dark)) {
+        item {
+            Column(Modifier.fillMaxWidth().background(green, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).padding(horizontal = 24.dp, vertical = 14.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, if (ar) "الإعدادات" else "Settings", tint = mint, modifier = Modifier.size(34.dp)) }
+                    IconButton(onClick = { }) { Icon(Icons.Default.NotificationsNone, if (ar) "الإشعارات" else "Notifications", tint = mint, modifier = Modifier.size(32.dp)) }
+                }
+                Spacer(Modifier.height(26.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = Color.White.copy(alpha = .12f), shape = RoundedCornerShape(50), modifier = Modifier.size(94.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (logoAsset.isNotBlank()) RemoteProfileImage(logoAsset, "AV Aviation logo", Modifier.fillMaxSize())
+                            else Icon(Icons.Default.FlightTakeoff, null, tint = Color.White, modifier = Modifier.size(58.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text("AV", color = Color.White, fontSize = 43.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("AVIATION", color = Color.White, fontSize = 16.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.height(36.dp))
+                Text(if (ar) "خدمات AV Aviation على مدار الساعة" else "AV Aviation Services 24/7", color = Color.White, fontSize = if (ar) 25.sp else 27.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(34.dp))
+                Surface(color = card, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().height(112.dp), onClick = onLogin) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        Text(if (ar) "دخول آمن إلى AV Aviation" else "Secure AV Aviation Login", color = mint, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Surface(color = mint, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(78.dp), onClick = onLogin) {
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Flight, null, tint = green, modifier = Modifier.size(34.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Text(if (ar) "تسجيل الدخول" else "Log In", color = Color(0xFF10251B), fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (ar) "عرض الكل" else "See All", color = mint, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                Text(if (ar) "الخدمات العامة" else "Public Services", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        items(3) { row ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                repeat(2) { col ->
+                    val index = row * 2 + col
+                    Surface(color = card, shape = RoundedCornerShape(18.dp), modifier = Modifier.weight(1f).height(156.dp)) {
+                        Column(Modifier.fillMaxSize().padding(15.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Icon(serviceIcons[index], null, tint = mint, modifier = Modifier.size(48.dp))
+                            Spacer(Modifier.height(8.dp))
+                            Text(serviceNames[index], color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                        }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(18.dp)) }
+    }
+}
+\n@Composable private fun SettingsScreen(language: String, content: Any, onLanguageChange: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(uiText(content, "settings_title", localized("settings_title", "Settings")), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(uiText(content, "language_title", localized("language_title", "Language")), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         listOf("ar" to uiText(content, "language_arabic", "العربية"), "en" to uiText(content, "language_english", "English")).forEach { (code, label) ->
-            Card(onClick = { onLanguageChange(code) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (language == code) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)) {
+            Card(onClick = { onLanguageChange(code) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF303536))) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, modifier = Modifier.weight(1f), fontSize = 17.sp)
                     RadioButton(selected = language == code, onClick = { onLanguageChange(code) })
