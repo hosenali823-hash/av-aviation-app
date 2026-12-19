@@ -25,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -161,7 +162,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        "Home" -> ProfileScreen(content, displayName, username, profilePage, { profilePage = it })
+                        "Home" -> ProfileScreen(content, displayName, username, logoAsset, profilePage, { profilePage = it }, { tab = it })
                         "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty", menuDisplaySetting(menu, "layout", "grid"), menuDisplaySetting(menu, "button_position", "center"), menu, "services")
                         "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty", "list", "start", menu, "family")
                         "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty", "list", "start", menu, "worker")
@@ -349,7 +350,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
 }
 
-@Composable private fun ProfileScreen(content: Any, loginName: String, username: String, page: String, onPageChange: (String) -> Unit) {
+@Composable private fun ProfileScreen(content: Any, loginName: String, username: String, logoAsset: String, page: String, onPageChange: (String) -> Unit, onNavigateTab: (String) -> Unit) {
     val root = content as? JSONObject ?: JSONObject()
     val profile = root.optJSONObject("profile") ?: JSONObject()
     val passport = root.optJSONObject("passport") ?: JSONObject()
@@ -368,55 +369,181 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         }
     }
     when (page) {
-        "dashboard" -> LazyColumn(Modifier.fillMaxSize().background(dark)) {
+        "dashboard" -> LazyColumn(
+            Modifier.fillMaxSize().background(dark),
+            contentPadding = PaddingValues(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
             item {
-                Row(Modifier.fillMaxWidth().background(green).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("AV", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = {}) { Icon(Icons.Default.Search, "Search", tint = mint) }
-                    IconButton(onClick = { onPageChange("personal") }) { Icon(Icons.Default.Settings, "Settings", tint = mint) }
-                    IconButton(onClick = {}) { Icon(Icons.Default.NotificationsNone, "Notifications", tint = mint) }
-                }
-            }
-            item {
-                Surface(color = card, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onPageChange("profile") }) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(58.dp)) else Icon(Icons.Default.Person, null, tint = mint, modifier = Modifier.size(48.dp))
-                        Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text(name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold); Text((if (ar) "رقم الهوية: " else "ID No.: ") + idNumber, color = Color.LightGray, fontSize = 15.sp) }
-                        Icon(Icons.Default.ChevronRight, null, tint = mint)
+                Column(Modifier.fillMaxWidth().background(green)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (logoAsset.isNotBlank()) {
+                            RemoteProfileImage(logoAsset, "AV Aviation logo", Modifier.width(92.dp).height(42.dp))
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size(34.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("AV Aviation", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { onNavigateTab("Services") }) { Icon(Icons.Default.Search, "Search services", tint = mint, modifier = Modifier.size(25.dp)) }
+                        IconButton(onClick = { onPageChange("personal") }) { Icon(Icons.Default.Settings, "Settings", tint = mint, modifier = Modifier.size(25.dp)) }
+                        IconButton(onClick = { }) { Icon(Icons.Default.NotificationsNone, "Notifications", tint = mint, modifier = Modifier.size(25.dp)) }
                     }
-                }
-            }
-            item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp).background(Color(0xFF00543B), RoundedCornerShape(14.dp)).padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Chat, null, tint = mint); Spacer(Modifier.width(10.dp)); Text(if (ar) "شاركنا رأيك" else "Take a Quick Survey", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
-                    Text(if (ar) "ساعدنا على تحسين تجربتك مع AV Aviation." else "Share your experience with AV Aviation to help us improve.", color = Color.LightGray, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
-                    TextButton(onClick = {}) { Text(if (ar) "ابدأ الاستبيان" else "Start Survey", color = mint, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End) }
-                }
-            }
-            item { Text(if (ar) "مستنداتي الرقمية" else "My Digital Documents", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
-            item {
-                Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onPageChange("resident") }) {
-                    Column {
-                        Row(Modifier.fillMaxWidth().background(Color(0xFF45494A)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Badge, null, tint = mint); Spacer(Modifier.width(10.dp)); Text(if (ar) "ملف AV Aviation الرقمي" else "AV Aviation Digital Profile", color = Color.White, fontWeight = FontWeight.SemiBold) }
-                        Text(if (ar) "هذه معاينة بيانات داخل التطبيق وليست وثيقة حكومية." else "This is an AV Aviation profile preview, not an official government document.", color = Color.LightGray, fontSize = 14.sp, modifier = Modifier.padding(14.dp))
-                    }
-                }
-            }
-            item { Text(if (ar) "الوصول السريع" else "Quick Access", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().background(green).padding(16.dp)) }
-            item {
-                Column(Modifier.fillMaxWidth().background(green).padding(horizontal = 16.dp).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().clickable { onPageChange("profile") }) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Person, null, tint = mint, modifier = Modifier.size(32.dp)); Spacer(Modifier.width(14.dp)); Column { Text(if (ar) "ملفي الشخصي" else "My Profile", color = Color.White, fontWeight = FontWeight.Bold); Text(if (ar) "عرض وتحديث معلوماتك" else "View and update your profile", color = Color.LightGray) } }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        listOf((if (ar) "خدمات التوثيق" else "Authentication Services") to Icons.Default.Fingerprint, (if (ar) "سفر الزوار" else "Visitor Travel") to Icons.Default.Map).forEach { pair ->
-                            Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(110.dp)) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.Center) { Icon(pair.second, null, tint = mint, modifier = Modifier.size(30.dp)); Spacer(Modifier.height(8.dp)); Text(pair.first, color = Color.White, maxLines = 2) } }
+                    Surface(
+                        color = card,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 0.dp)
+                            .clickable { onPageChange("profile") },
+                        shadowElevation = 3.dp
+                    ) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(58.dp).clip(RoundedCornerShape(9.dp)))
+                            else Surface(color = Color(0xFF45504D), shape = RoundedCornerShape(9.dp), modifier = Modifier.size(58.dp)) {
+                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, null, tint = mint, modifier = Modifier.size(38.dp)) }
+                            }
+                            Spacer(Modifier.width(13.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(name, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text((if (ar) "رقم الهوية: " else "ID No.: ") + idNumber, color = Color(0xFFD0D2D2), fontSize = 14.sp, maxLines = 1)
+                            }
+                            Icon(Icons.Default.ChevronRight, null, tint = mint, modifier = Modifier.size(22.dp))
                         }
                     }
+                    Spacer(Modifier.height(18.dp))
+                }
+            }
+            item {
+                Surface(
+                    color = Color(0xFF00543B),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    shadowElevation = 2.dp
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(color = mint.copy(alpha = .18f), shape = RoundedCornerShape(8.dp), modifier = Modifier.size(34.dp)) {
+                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Chat, null, tint = mint, modifier = Modifier.size(20.dp)) }
+                            }
+                            Spacer(Modifier.width(11.dp))
+                            Text(if (ar) "شاركنا رأيك" else "Take a Quick Survey", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text(
+                            if (ar) "ساعدنا على تحسين تجربتك مع AV Aviation." else "Share your experience with AV Aviation to help us improve.",
+                            color = Color(0xFFD4E5DE), fontSize = 14.sp, lineHeight = 20.sp,
+                            modifier = Modifier.padding(start = 45.dp, top = 6.dp, end = 4.dp)
+                        )
+                        TextButton(onClick = { onNavigateTab("Other") }, modifier = Modifier.align(Alignment.End)) {
+                            Text(if (ar) "ابدأ الاستبيان" else "Start Survey", color = mint, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 7.dp, bottom = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(if (ar) "مستنداتي الرقمية" else "My Digital Documents", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { onPageChange("profile") }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) {
+                        Text(if (ar) "عرض الكل" else "See All", color = mint, fontSize = 14.sp)
+                    }
+                }
+            }
+            item {
+                Surface(
+                    color = card,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onPageChange("resident") },
+                    shadowElevation = 2.dp
+                ) {
+                    Column {
+                        Row(
+                            Modifier.fillMaxWidth().background(Color(0xFF3A3F40)).padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Badge, null, tint = mint, modifier = Modifier.size(24.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(if (ar) "معاينة ملف الهوية" else "Digital Profile Preview", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                            Spacer(Modifier.weight(1f))
+                            Icon(Icons.Default.ChevronRight, null, tint = mint)
+                        }
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Default.Info, null, tint = Color(0xFFFF9AA8), modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                if (ar) "هذه معاينة لبياناتك داخل AV Aviation وليست وثيقة حكومية." else "This is an AV Aviation profile preview, not an official government document.",
+                                color = Color(0xFFE0E0E0), fontSize = 13.sp, lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                Column(Modifier.fillMaxWidth().background(green).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 13.dp)) {
+                        Text(if (ar) "الوصول السريع" else "Quick Access", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { onNavigateTab("Services") }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                            Text(if (ar) "عرض الكل" else "See All", color = mint, fontSize = 14.sp)
+                        }
+                    }
+                    Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().clickable { onNavigateTab("Services") }) {
+                        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.DirectionsCar, null, tint = mint, modifier = Modifier.size(34.dp))
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(if (ar) "مركباتي" else "My Vehicles", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text(if (ar) "عرض التفاصيل وتجديد المستندات والإبلاغ عن الحوادث." else "View details, renew documents, report accidents, and more.", color = Color(0xFFD2D5D5), fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp))
+                            }
+                            Icon(Icons.Default.ChevronRight, null, tint = mint)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        listOf((if (ar) "جواز السفر" else "My Passport") to Icons.Default.MenuBook, (if (ar) "هوية المقيم" else "My Resident ID") to Icons.Default.Badge).forEachIndexed { index, pair ->
-                            Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(110.dp).clickable { onPageChange(if (index == 0) "passport" else "resident") }) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.Center) { Icon(pair.second, null, tint = mint, modifier = Modifier.size(30.dp)); Spacer(Modifier.height(8.dp)); Text(pair.first, color = Color.White, maxLines = 2) } }
+                        listOf(
+                            Triple(if (ar) "خدمات التوثيق" else "Authentication Services", Icons.Default.Fingerprint, "Services"),
+                            Triple(if (ar) "سفر الزوار" else "Visitor Travel", Icons.Default.Map, "Services")
+                        ).forEach { item ->
+                            Surface(color = card, shape = RoundedCornerShape(13.dp), modifier = Modifier.weight(1f).height(112.dp).clickable { onNavigateTab(item.third) }) {
+                                Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.Center) {
+                                    Icon(item.second, null, tint = mint, modifier = Modifier.size(31.dp))
+                                    Spacer(Modifier.height(9.dp))
+                                    Text(item.first, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 2)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(
+                            Triple(if (ar) "جواز سفري" else "My Passport", Icons.Default.MenuBook, "passport"),
+                            Triple(if (ar) "هوية المقيم" else "My Resident ID", Icons.Default.Badge, "resident")
+                        ).forEach { item ->
+                            Surface(color = card, shape = RoundedCornerShape(13.dp), modifier = Modifier.weight(1f).height(112.dp).clickable { onPageChange(item.third) }) {
+                                Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.Center) {
+                                    Icon(item.second, null, tint = mint, modifier = Modifier.size(31.dp))
+                                    Spacer(Modifier.height(9.dp))
+                                    Text(item.first, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 2)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().clickable { onNavigateTab("Other") }) {
+                        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.FolderOpen, null, tint = mint, modifier = Modifier.size(32.dp))
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(if (ar) "خدمات أخرى" else "More Services", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text(if (ar) "استكشف المزيد من الخدمات المتاحة." else "Explore more available services.", color = Color(0xFFD2D5D5), fontSize = 13.sp)
+                            }
+                            Icon(Icons.Default.ChevronRight, null, tint = mint)
                         }
                     }
                 }
