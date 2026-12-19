@@ -162,7 +162,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        "Home" -> ProfileScreen(content, displayName, username, logoAsset, profilePage, { profilePage = it }, { tab = it })
+                        "Home" -> ProfileScreen(content, displayName, username, appName, logoAsset, profilePage, { profilePage = it }, { tab = it })
                         "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty", menuDisplaySetting(menu, "layout", "grid"), menuDisplaySetting(menu, "button_position", "center"), menu, "services")
                         "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty", "list", "start", menu, "family")
                         "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty", "list", "start", menu, "worker")
@@ -350,7 +350,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
 }
 
-@Composable private fun ProfileScreen(content: Any, loginName: String, username: String, logoAsset: String, page: String, onPageChange: (String) -> Unit, onNavigateTab: (String) -> Unit) {
+@Composable private fun ProfileScreen(content: Any, loginName: String, username: String, appName: String, logoAsset: String, page: String, onPageChange: (String) -> Unit, onNavigateTab: (String) -> Unit) {
     val root = content as? JSONObject ?: JSONObject()
     val profile = root.optJSONObject("profile") ?: JSONObject()
     val passport = root.optJSONObject("passport") ?: JSONObject()
@@ -386,7 +386,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Flight, null, tint = Color.White, modifier = Modifier.size(34.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("AV Aviation", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                                Text(appName, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         Spacer(Modifier.weight(1f))
@@ -473,8 +473,13 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                             Spacer(Modifier.weight(1f))
                             Icon(Icons.Default.ChevronRight, null, tint = mint)
                         }
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
-                            Icon(Icons.Default.Info, null, tint = Color(0xFFFF9AA8), modifier = Modifier.size(22.dp))
+                        if (resident.optString("image_url").isNotBlank()) {
+                            RemoteProfileImage(resident.optString("image_url"), "Resident ID preview", Modifier.fillMaxWidth().height(76.dp))
+                        }
+                        Row(Modifier.fillMaxWidth().background(Color(0xFF303536)).padding(14.dp), verticalAlignment = Alignment.Top) {
+                            Surface(color = Color(0xFF8B1734), shape = RoundedCornerShape(7.dp), modifier = Modifier.size(25.dp)) {
+                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+                            }
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 if (ar) "هذه معاينة لبياناتك داخل AV Aviation وليست وثيقة حكومية." else "This is an AV Aviation profile preview, not an official government document.",
@@ -505,31 +510,22 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        listOf(
-                            Triple(if (ar) "خدمات التوثيق" else "Authentication Services", Icons.Default.Fingerprint, "Services"),
-                            Triple(if (ar) "سفر الزوار" else "Visitor Travel", Icons.Default.Map, "Services")
-                        ).forEach { item ->
-                            Surface(color = card, shape = RoundedCornerShape(13.dp), modifier = Modifier.weight(1f).height(112.dp).clickable { onNavigateTab(item.third) }) {
-                                Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.Center) {
-                                    Icon(item.second, null, tint = mint, modifier = Modifier.size(31.dp))
-                                    Spacer(Modifier.height(9.dp))
-                                    Text(item.first, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 2)
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        listOf(
-                            Triple(if (ar) "جواز سفري" else "My Passport", Icons.Default.MenuBook, "passport"),
-                            Triple(if (ar) "هوية المقيم" else "My Resident ID", Icons.Default.Badge, "resident")
-                        ).forEach { item ->
-                            Surface(color = card, shape = RoundedCornerShape(13.dp), modifier = Modifier.weight(1f).height(112.dp).clickable { onPageChange(item.third) }) {
-                                Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.Center) {
-                                    Icon(item.second, null, tint = mint, modifier = Modifier.size(31.dp))
-                                    Spacer(Modifier.height(9.dp))
-                                    Text(item.first, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 2)
+                    val quickTiles = listOf(
+                        Triple(if (ar) "خدمات التوثيق" else "Authentication Services", Icons.Default.Fingerprint, "Services"),
+                        Triple(if (ar) "سفر الزوار" else "Absher Travel", Icons.Default.Map, "Services"),
+                        Triple(if (ar) "الإبلاغ عن حادث بسيط" else "Report Minor Accident", Icons.Default.CarCrash, "Services"),
+                        Triple(if (ar) "تحديث بيانات الإقامة" else "Update Resident Permit", Icons.Default.Badge, "resident")
+                    )
+                    quickTiles.chunked(2).forEach { group ->
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            group.forEach { item ->
+                                Surface(color = card, shape = RoundedCornerShape(13.dp), modifier = Modifier.weight(1f).height(112.dp).clickable { if (item.third == "resident") onPageChange("resident") else onNavigateTab(item.third) }) {
+                                    Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.Center) {
+                                        Icon(item.second, null, tint = mint, modifier = Modifier.size(31.dp))
+                                        Spacer(Modifier.height(9.dp))
+                                        Text(item.first, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 2)
+                                    }
                                 }
                             }
                         }
@@ -537,11 +533,11 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     Spacer(Modifier.height(12.dp))
                     Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().clickable { onNavigateTab("Other") }) {
                         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.FolderOpen, null, tint = mint, modifier = Modifier.size(32.dp))
+                            Icon(Icons.Default.Security, null, tint = mint, modifier = Modifier.size(32.dp))
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(if (ar) "خدمات أخرى" else "More Services", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text(if (ar) "استكشف المزيد من الخدمات المتاحة." else "Explore more available services.", color = Color(0xFFD2D5D5), fontSize = 13.sp)
+                                Text(if (ar) "خدمات أخرى" else "My Weapons", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text(if (ar) "استعرض التفاصيل والتصاريح." else "View details and permits.", color = Color(0xFFD2D5D5), fontSize = 13.sp)
                             }
                             Icon(Icons.Default.ChevronRight, null, tint = mint)
                         }
