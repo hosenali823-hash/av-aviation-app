@@ -615,7 +615,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     }
                 }
             }
-            listOf(if (ar) "بيانات الكفيل" else "Sponsor Details", if (ar) "التأمين الصحي" else "Health Insurance", if (ar) "تفاصيل الحج" else "Hajj Details").forEach { label -> item { ProfileMenuRow(label, Icons.Default.Info) {} } }
+            listOf(if (ar) "بيانات الكفيل" else "Sponsor Details", if (ar) "التأمين الصحي" else "Health Insurance", if (ar) "تفاصيل الحج" else "Hajj Details").forEach { label -> item { ProfileMenuRow(label, Icons.Default.Info) { onPageChange("personal") } } }
         }
     }
 }
