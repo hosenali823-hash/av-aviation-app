@@ -855,34 +855,74 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     val pageCardColor = pageSetting(styleData, pageKey, "card_color", "")
     val pageButtonSize = pageSetting(styleData, pageKey, "button_size", "medium")
     var selected by remember { mutableStateOf<Pair<String, String>?>(null) }
-    Column(Modifier.fillMaxSize().background(colorFrom(pageBackground, MaterialTheme.colorScheme.background)).padding(18.dp)) {
-        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colorFrom(pageHeaderColor, MaterialTheme.colorScheme.onBackground))
-        Spacer(Modifier.height(12.dp))
+    val gridMode = pageLayout.equals("grid", true) || (pageLayout == "auto" && emptyKey == "services_empty")
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(colorFrom(pageBackground, MaterialTheme.colorScheme.background)),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text(
+                title,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = colorFrom(pageHeaderColor, MaterialTheme.colorScheme.onBackground),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         if (rows.isEmpty()) {
-            InfoCard(uiText(content, "empty_state_title", "Nothing to show yet"), uiText(content, emptyKey, "No published items yet. Add content in Generator."))
-        } else if (pageLayout.equals("grid", true) || (pageLayout == "auto" && emptyKey == "services_empty")) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                rows.take(60).chunked(2).forEach { pair ->
+            item {
+                InfoCard(
+                    uiText(content, "empty_state_title", "Nothing to show yet"),
+                    uiText(content, emptyKey, "No published items yet. Add content in Generator.")
+                )
+            }
+        } else if (gridMode) {
+            rows.take(60).chunked(2).forEach { pair ->
+                item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ServiceGridCard(pair[0].first, pair[0].second, Modifier.weight(1f), menuIconKey(data, pair[0].first), pagePosition, menuItemValue(data, pair[0].first, "button_color").ifBlank { pageButtonColor }, menuItemValue(data, pair[0].first, "text_color").ifBlank { pageTextColor }, menuItemValue(data, pair[0].first, "button_size").ifBlank { pageButtonSize }, menuItemValue(data, pair[0].first, "icon_url")) { selected = pair[0] }
-                        if (pair.size > 1) ServiceGridCard(pair[1].first, pair[1].second, Modifier.weight(1f), menuIconKey(data, pair[1].first), pagePosition, menuItemValue(data, pair[1].first, "button_color").ifBlank { pageButtonColor }, menuItemValue(data, pair[1].first, "text_color").ifBlank { pageTextColor }, menuItemValue(data, pair[1].first, "button_size").ifBlank { pageButtonSize }, menuItemValue(data, pair[1].first, "icon_url")) { selected = pair[1] }
-                        else Spacer(Modifier.weight(1f))
+                        ServiceGridCard(
+                            pair[0].first, pair[0].second, Modifier.weight(1f),
+                            menuIconKey(data, pair[0].first), pagePosition,
+                            menuItemValue(data, pair[0].first, "button_color").ifBlank { pageButtonColor },
+                            menuItemValue(data, pair[0].first, "text_color").ifBlank { pageTextColor },
+                            menuItemValue(data, pair[0].first, "button_size").ifBlank { pageButtonSize },
+                            menuItemValue(data, pair[0].first, "icon_url")
+                        ) { selected = pair[0] }
+                        if (pair.size > 1) {
+                            ServiceGridCard(
+                                pair[1].first, pair[1].second, Modifier.weight(1f),
+                                menuIconKey(data, pair[1].first), pagePosition,
+                                menuItemValue(data, pair[1].first, "button_color").ifBlank { pageButtonColor },
+                                menuItemValue(data, pair[1].first, "text_color").ifBlank { pageTextColor },
+                                menuItemValue(data, pair[1].first, "button_size").ifBlank { pageButtonSize },
+                                menuItemValue(data, pair[1].first, "icon_url")
+                            ) { selected = pair[1] }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(rows) { row ->
-                    Surface(onClick = { selected = row }, color = colorFrom(pageCardColor, MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 1.dp) {
-                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(row.first, fontWeight = FontWeight.SemiBold)
-                                if (row.second.isNotBlank()) Text(row.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 2)
+            items(rows) { row ->
+                Surface(
+                    onClick = { selected = row },
+                    color = colorFrom(pageCardColor, MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shadowElevation = 1.dp
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(row.first, fontWeight = FontWeight.SemiBold)
+                            if (row.second.isNotBlank()) {
+                                Text(row.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 2)
                             }
-                            Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
