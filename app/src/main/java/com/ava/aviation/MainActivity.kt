@@ -296,8 +296,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     }
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text("AV", color = Color.White, fontSize = 43.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("AVIATION", color = Color.White, fontSize = 16.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+                        Text(appName, color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
                     }
                 }
                 Spacer(Modifier.height(36.dp))
