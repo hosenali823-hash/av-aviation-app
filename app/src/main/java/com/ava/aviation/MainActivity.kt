@@ -87,8 +87,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
     val background = remember(design) {
         val configured = design.optString("background_color")
-        val migrated = if (configured.isBlank() || configured.equals("#FFFFFF", true) || configured.equals("#F7F9F7", true) || configured.equals("#F7F7F7", true)) "#ECEFF1" else configured
-        colorFrom(migrated, Color(0xFFECEFF1))
+        val migrated = if (configured.isBlank() || configured.equals("#FFFFFF", true) || configured.equals("#F7F9F7", true) || configured.equals("#F7F7F7", true) || configured.equals("#ECEFF1", true)) "#191919" else configured
+        colorFrom(migrated, Color(0xFF191919))
     }
     val secondary = remember(design) {
         val configured = design.optString("secondary_color")
