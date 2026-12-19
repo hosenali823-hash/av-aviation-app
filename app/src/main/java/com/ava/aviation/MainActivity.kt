@@ -603,6 +603,46 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                 }
             }
         }
+        "visa", "license", "travel", "work", "sponsor", "insurance", "hajj" -> {
+            val pageTitles = mapOf(
+                "visa" to (if (ar) "تأشيرتي" else "My Visa"),
+                "license" to (if (ar) "رخصة القيادة" else "My Driving License"),
+                "travel" to (if (ar) "سجلات السفر" else "My Travel Records"),
+                "work" to (if (ar) "بيانات العمل" else "Work Details"),
+                "sponsor" to (if (ar) "بيانات الكفيل" else "Sponsor Details"),
+                "insurance" to (if (ar) "التأمين الصحي" else "Health Insurance"),
+                "hajj" to (if (ar) "تفاصيل الحج" else "Hajj Details")
+            )
+            val pageData = sectionData(root, page)
+            val rows = flatten(pageData)
+            val title = pageTitles[page] ?: (if (ar) "التفاصيل" else "Details")
+            LazyColumn(Modifier.fillMaxSize().background(dark), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+                item { top(title) }
+                if (rows.isEmpty()) {
+                    item {
+                        Surface(color = card, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(when (page) { "visa" -> Icons.Default.Description; "license" -> Icons.Default.CreditCard; "travel" -> Icons.Default.Flight; "work" -> Icons.Default.Work; "sponsor" -> Icons.Default.Business; "insurance" -> Icons.Default.HealthAndSafety; else -> Icons.Default.Mosque }, null, tint = mint, modifier = Modifier.size(34.dp))
+                                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                Text(if (ar) "لم تتم إضافة معلومات بعد. يمكنك إضافة البيانات العربية والإنجليزية من المولّد." else "No information has been added yet. Add Arabic and English details in Generator.", color = Color.LightGray, fontSize = 14.sp)
+                            }
+                        }
+                    }
+                } else {
+                    items(rows) { row ->
+                        Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(row.first, color = mint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(row.second.ifBlank { "—" }, color = Color.White, fontSize = 17.sp)
+                            }
+                        }
+                    }
+                    item {
+                        Text(if (ar) "المعلومات المعروضة محفوظة في ملف AV Aviation." else "Information displayed is saved in your AV Aviation profile.", color = mint, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
+                    }
+                }
+            }
+        }
         else -> LazyColumn(Modifier.fillMaxSize().background(dark), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item { top(if (ar) "تفاصيلي الشخصية" else "My Personal Details") }
             item {
