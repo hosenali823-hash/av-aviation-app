@@ -323,19 +323,26 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         item { Spacer(Modifier.height(18.dp)) }
     }
 }
-\n@Composable private fun SettingsScreen(language: String, content: Any, onLanguageChange: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(uiText(content, "settings_title", localized("settings_title", "Settings")), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(uiText(content, "language_title", localized("language_title", "Language")), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        listOf("ar" to uiText(content, "language_arabic", "العربية"), "en" to uiText(content, "language_english", "English")).forEach { (code, label) ->
-            Card(onClick = { onLanguageChange(code) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF303536))) {
-                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, modifier = Modifier.weight(1f), fontSize = 17.sp)
-                    RadioButton(selected = language == code, onClick = { onLanguageChange(code) })
+
+@Composable private fun SettingsScreen(language: String, content: Any, onLanguageChange: (String) -> Unit, onDone: (() -> Unit)? = null) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF191919)).padding(horizontal = 32.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+            if (onDone != null) TextButton(onClick = onDone) { Text(if (language == "ar") "تم" else "Done", color = Color(0xFF9EDCC6), fontSize = 18.sp) }
+        }
+        Text(if (language == "ar") "التفضيلات" else "Preferences", fontSize = 18.sp, color = Color.LightGray)
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF303536))) {
+            Column {
+                Text(if (language == "ar") "اللغة" else "Language", modifier = Modifier.fillMaxWidth().padding(22.dp), fontSize = 22.sp, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                HorizontalDivider(color = Color.DarkGray)
+                listOf("ar" to "العربية", "en" to "English").forEach { (code, label) ->
+                    Row(Modifier.fillMaxWidth().height(72.dp).clickable { onLanguageChange(code) }.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = language == code, onClick = { onLanguageChange(code) }, colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF9EDCC6), unselectedColor = Color.LightGray))
+                        Spacer(Modifier.weight(1f))
+                        Text(label, fontSize = 21.sp, color = Color.White)
+                    }
                 }
             }
         }
-        Text(uiText(content, "language_note", localized("language_note", "The selected language is saved on this device.")), color = Color.Gray, fontSize = 12.sp)
     }
 }
 
