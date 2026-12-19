@@ -526,7 +526,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     Spacer(Modifier.height(12.dp))
                     val quickTiles = listOf(
                         Triple(if (ar) "خدمات التوثيق" else "Authentication Services", Icons.Default.Fingerprint, "Services"),
-                        Triple(if (ar) "سفر الزوار" else "Absher Travel", Icons.Default.Map, "Services"),
+                        Triple(if (ar) "سفر الزوار" else "Visitor Travel", Icons.Default.Map, "Services"),
                         Triple(if (ar) "الإبلاغ عن حادث بسيط" else "Report Minor Accident", Icons.Default.CarCrash, "Services"),
                         Triple(if (ar) "تحديث بيانات الإقامة" else "Update Resident Permit", Icons.Default.Badge, "resident")
                     )
@@ -550,8 +550,8 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                             Icon(Icons.Default.Security, null, tint = mint, modifier = Modifier.size(32.dp))
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(if (ar) "خدمات أخرى" else "My Weapons", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text(if (ar) "استعرض التفاصيل والتصاريح." else "View details and permits.", color = Color(0xFFD2D5D5), fontSize = 13.sp)
+                                Text(if (ar) "خدمات أخرى" else "Other Services", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text(if (ar) "استعرض الخدمات المتاحة." else "Explore available services.", color = Color(0xFFD2D5D5), fontSize = 13.sp)
                             }
                             Icon(Icons.Default.ChevronRight, null, tint = mint)
                         }
