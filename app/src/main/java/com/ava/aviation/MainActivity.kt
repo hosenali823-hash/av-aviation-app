@@ -80,23 +80,13 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     var error by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Home") }; var profilePage by remember { mutableStateOf("dashboard") }; var loginSuccess by remember { mutableStateOf(false) }; var showLogin by remember { mutableStateOf(false) }; var preLoginSettings by remember { mutableStateOf(false) }
     var design by remember { mutableStateOf(JSONObject()) }; var content by remember { mutableStateOf<Any>(JSONObject()) }; var menu by remember { mutableStateOf<Any>(JSONArray()) }
     val scope = rememberCoroutineScope()
-    val primary = remember(design) {
-        val configured = design.optString("primary_color")
-        val migrated = if (configured.equals("#1565C0", true) || configured.equals("#123B5D", true)) "#00663D" else configured
-        colorFrom(migrated, Color(0xFF00854A))
-    }
-    val background = remember(design) {
-        val configured = design.optString("background_color")
-        val migrated = if (configured.isBlank() || configured.equals("#FFFFFF", true) || configured.equals("#F7F9F7", true) || configured.equals("#F7F7F7", true) || configured.equals("#ECEFF1", true)) "#191919" else configured
-        colorFrom(migrated, Color(0xFF191919))
-    }
-    val secondary = remember(design) {
-        val configured = design.optString("secondary_color")
-        val migrated = if (configured.equals("#0D47A1", true) || configured.equals("#2879A8", true)) "#006B45" else configured
-        colorFrom(migrated, Color(0xFF006B45))
-    }
-    val surface = remember(design) { colorFrom(design.optString("surface_color"), Color.White) }
-    val textColor = remember(design) { colorFrom(design.optString("text_color"), Color(0xFF1B2B24)) }
+    // Reference-matched AV Aviation palette. Keep the dark canvas and green brand
+    // header consistent across every page; content edits must not wash out the UI.
+    val primary = Color(0xFF00663D)
+    val background = Color(0xFF191919)
+    val secondary = Color(0xFF006B45)
+    val surface = Color(0xFF303536)
+    val textColor = Color.White
     val appName = design.optString("app_name").ifBlank { "AV Aviation" }
     val logoAsset = design.optString("logo_asset")
     val loginLogoSize = design.optString("login_logo_size").toFloatOrNull()?.coerceIn(48f, 140f) ?: 82f
@@ -117,7 +107,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 
     CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF9EDCC6), secondary = Color(0xFF00663D), background = Color(0xFF191919), surface = Color(0xFF303536), onSurface = Color.White, onBackground = Color.White, surfaceVariant = Color(0xFF303536))) {
-        if (token == null) {
+        if (token == null && !showLogin) {
+            LandingScreen(
+                appName = appName,
+                logoAsset = logoAsset,
+                language = language,
+                content = content,
+                onSettings = { preLoginSettings = true },
+                onLogin = { showLogin = true }
+            )
+        } else if (token == null) {
             Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
                 Column(Modifier.fillMaxWidth().padding(loginContentPadding.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(shape = RoundedCornerShape(24.dp), color = primary, modifier = Modifier.size(loginLogoSize.dp)) {
