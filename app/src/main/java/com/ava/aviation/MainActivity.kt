@@ -167,7 +167,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty", "list", "start", menu, "family")
                         "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty", "list", "start", menu, "worker")
                         "Other" -> DataScreen(uiText(content, "other_title", "Other"), sectionData(content, "other"), content, "other_empty", "list", "start", menu, "other")
-                        else -> SettingsScreen(language, content) { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }
+                        else -> SettingsScreen(language, content, onLanguageChange = { selected -> language = selected; context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply() }, onDone = { tab = "Home" })
                     }
                 }
                 val allNavTabs = listOf("Home", "Services", "Family", "Worker", "Other")
