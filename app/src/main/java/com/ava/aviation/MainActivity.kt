@@ -105,6 +105,13 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
         error = d.error.orEmpty(); busy = false
     } }
 
+    LaunchedEffect(Unit) {
+        val publicDesign = withContext(Dispatchers.IO) { request("/api/public/design") }
+        if (publicDesign.json != null) {
+            design = publicDesign.json!!
+        }
+    }
+
     CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF9EDCC6), secondary = Color(0xFF00663D), background = Color(0xFF191919), surface = Color(0xFF303536), onSurface = Color.White, onBackground = Color.White, surfaceVariant = Color(0xFF303536))) {
         if (token == null && preLoginSettings) {
