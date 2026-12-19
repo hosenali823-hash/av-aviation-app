@@ -196,7 +196,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                         val archiveIcon = when (item) { "Home" -> "Lg"; "Services" -> "Gv"; "Family" -> "KH"; "Worker" -> "HO"; else -> null }
                         NavigationBarItem(
                             selected = tab == item,
-                            onClick = { tab = item },
+                            onClick = { tab = item; if (item == "Home") profilePage = "dashboard" },
                             icon = {
                                 if (archiveIcon != null) ArchiveReferenceIcon(
                                     archiveIcon,
