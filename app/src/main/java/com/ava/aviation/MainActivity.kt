@@ -107,7 +107,16 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
 
     CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF9EDCC6), secondary = Color(0xFF00663D), background = Color(0xFF191919), surface = Color(0xFF303536), onSurface = Color.White, onBackground = Color.White, surfaceVariant = Color(0xFF303536))) {
-        if (token == null && !showLogin) {
+        if (token == null && preLoginSettings) {
+            SettingsScreen(
+                language, content,
+                onLanguageChange = { selected ->
+                    language = selected
+                    context.getSharedPreferences("av_settings", android.content.Context.MODE_PRIVATE).edit().putString("language", selected).apply()
+                },
+                onDone = { preLoginSettings = false }
+            )
+        } else if (token == null && !showLogin) {
             LandingScreen(
                 appName = appName,
                 logoAsset = logoAsset,
