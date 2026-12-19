@@ -1099,8 +1099,8 @@ private fun flatten(value: Any?): List<Pair<String,String>> {
             val v = value.opt(i)
             if (v is JSONObject) {
                 if (!v.optBoolean("visible", true)) continue
-                val t = localizedString(v, "title").ifBlank { localizedString(v, "name") }.ifBlank { "Item ${i+1}" }
-                val d = localizedString(v, "description").ifBlank { localizedString(v, "subtitle") }.ifBlank { localizedString(v, "text") }
+                val t = localizedString(v, "label").ifBlank { localizedString(v, "title") }.ifBlank { localizedString(v, "name") }.ifBlank { "Item ${i+1}" }
+                val d = localizedString(v, "value").ifBlank { localizedString(v, "description") }.ifBlank { localizedString(v, "subtitle") }.ifBlank { localizedString(v, "text") }
                 out += t to d
             } else if (v != null && v != JSONObject.NULL) out += "Item ${i+1}" to v.toString()
         }
