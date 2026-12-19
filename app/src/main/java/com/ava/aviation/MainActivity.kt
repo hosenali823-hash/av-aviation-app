@@ -76,7 +76,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     var token by remember { mutableStateOf<String?>(null) }
     var username by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Home") }; var loginSuccess by remember { mutableStateOf(false) }; var showLogin by remember { mutableStateOf(false) }; var preLoginSettings by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Home") }; var profilePage by remember { mutableStateOf("dashboard") }; var loginSuccess by remember { mutableStateOf(false) }; var showLogin by remember { mutableStateOf(false) }; var preLoginSettings by remember { mutableStateOf(false) }
     var design by remember { mutableStateOf(JSONObject()) }; var content by remember { mutableStateOf<Any>(JSONObject()) }; var menu by remember { mutableStateOf<Any>(JSONArray()) }
     val scope = rememberCoroutineScope()
     val primary = remember(design) {
@@ -115,7 +115,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     } }
 
     CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = primary, secondary = secondary, background = background, surface = surface, onSurface = textColor, onBackground = textColor)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF9EDCC6), secondary = Color(0xFF00663D), background = Color(0xFF191919), surface = Color(0xFF303536), onSurface = Color.White, onBackground = Color.White, surfaceVariant = Color(0xFF303536))) {
         if (token == null) {
             Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
                 Column(Modifier.fillMaxWidth().padding(loginContentPadding.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -138,6 +138,7 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
             }
         } else {
             Column(Modifier.fillMaxSize().background(background)) {
+                if (tab != "Home") {
                 Column(Modifier.fillMaxWidth().background(primary).padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (design.optBoolean("show_header_logo", true)) {
@@ -156,10 +157,11 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
                     }
                     Spacer(Modifier.height(16.dp)); Text(uiText(content, "header_welcome", "Welcome") + if (displayName.isNotBlank()) ", $displayName" else "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(uiText(content, "header_workspace_description", "Your aviation service workspace"), color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
                 }
+                }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        "Home" -> ProfileScreen(content, displayName, username)
+                        "Home" -> ProfileScreen(content, displayName, username, profilePage, { profilePage = it })
                         "Services" -> DataScreen(uiText(content, "services_title", "Services"), menu, content, "services_empty", menuDisplaySetting(menu, "layout", "grid"), menuDisplaySetting(menu, "button_position", "center"), menu, "services")
                         "Family" -> DataScreen(uiText(content, "family_title", "Family"), sectionData(content, "family"), content, "family_empty", "list", "start", menu, "family")
                         "Worker" -> DataScreen(uiText(content, "worker_title", "Worker"), sectionData(content, "worker"), content, "worker_empty", "list", "start", menu, "worker")
@@ -347,163 +349,145 @@ private fun request(path: String, method: String = "GET", data: JSONObject? = nu
     }
 }
 
-@Composable private fun ProfileScreen(content: Any, loginName: String, username: String) {
+@Composable private fun ProfileScreen(content: Any, loginName: String, username: String, page: String, onPageChange: (String) -> Unit) {
     val root = content as? JSONObject ?: JSONObject()
-    val profileSettings = root.optJSONObject("profile_settings") ?: JSONObject()
-    val profileBackground = colorFrom(profileSettings.optString("background_color"), MaterialTheme.colorScheme.background)
-    val profileCardColor = colorFrom(profileSettings.optString("profile_card_color"), MaterialTheme.colorScheme.primary)
-    val documentCardColor = profileSettings.optString("document_card_color")
-    val documentHeaderColor = profileSettings.optString("document_header_color")
-    val digitalIdColor = profileSettings.optString("digital_id_color")
-    val profileTextColor = colorFrom(profileSettings.optString("profile_text_color"), Color.White)
-    val profileSubtitleColor = colorFrom(profileSettings.optString("profile_subtitle_color"), Color.White.copy(alpha = .8f))
-    val documentTextColor = profileSettings.optString("document_text_color")
-    val detailsCardColor = colorFrom(profileSettings.optString("details_card_color"), MaterialTheme.colorScheme.surface)
-    val detailsCardRadius = profileSettings.optString("details_card_radius").toFloatOrNull()?.coerceIn(0f, 48f) ?: 14f
-    val detailsCardPadding = profileSettings.optString("details_card_padding").toFloatOrNull()?.coerceIn(4f, 40f) ?: 14f
-    val detailsRowSpacing = profileSettings.optString("details_row_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 10f
-    val detailsFieldAlignment = when (profileSettings.optString("details_field_alignment", "start").lowercase()) {
-        "center" -> Alignment.CenterHorizontally
-        "end" -> Alignment.End
-        else -> Alignment.Start
-    }
-    val showDetailsIcons = profileSettings.optBoolean("show_profile_detail_icons", true)
-    val profileCardRadius = profileSettings.optString("profile_card_radius").toFloatOrNull()?.coerceIn(0f, 48f) ?: 22f
-    val profileCardPadding = profileSettings.optString("profile_card_padding").toFloatOrNull()?.coerceIn(0f, 48f) ?: 20f
-    val profilePhotoSize = profileSettings.optString("profile_photo_size").toFloatOrNull()?.coerceIn(40f, 180f) ?: 108f
-    val profileNameSize = profileSettings.optString("profile_name_size").toFloatOrNull()?.coerceIn(12f, 40f) ?: 22f
-    val documentCardRadius = profileSettings.optString("document_card_radius").toFloatOrNull()?.coerceIn(0f, 48f) ?: 18f
-    val documentCardPadding = profileSettings.optString("document_card_padding").toFloatOrNull()?.coerceIn(4f, 40f) ?: 15f
-    val digitalIdRadius = profileSettings.optString("digital_id_radius").toFloatOrNull()?.coerceIn(0f, 48f) ?: 18f
-    val digitalIdPadding = profileSettings.optString("digital_id_padding").toFloatOrNull()?.coerceIn(4f, 40f) ?: 16f
-    val profileCardWidth = (profileSettings.optString("profile_card_width").toFloatOrNull() ?: 100f).coerceIn(50f, 100f) / 100f
-    val profileCardMinHeight = profileSettings.optString("profile_card_min_height").toFloatOrNull()?.coerceIn(0f, 500f) ?: 0f
-    val documentCardWidth = (profileSettings.optString("document_card_width").toFloatOrNull() ?: 100f).coerceIn(50f, 100f) / 100f
-    val documentImageHeight = profileSettings.optString("document_image_height").toFloatOrNull()?.coerceIn(80f, 360f) ?: 220f
-    val digitalIdWidth = (profileSettings.optString("digital_id_width").toFloatOrNull() ?: 100f).coerceIn(50f, 100f) / 100f
-    val documentFieldColumns = profileSettings.optString("document_field_columns").toIntOrNull()?.coerceIn(1, 3) ?: 2
-    val profileSectionSpacing = profileSettings.optString("profile_section_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 14f
-    val profilePhotoNameSpacing = profileSettings.optString("profile_photo_name_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 12f
-    val profileNameIdSpacing = profileSettings.optString("profile_name_id_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 14f
-    val documentRowSpacing = profileSettings.optString("document_row_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 14f
-    val documentColumnSpacing = profileSettings.optString("document_column_spacing").toFloatOrNull()?.coerceIn(0f, 48f) ?: 12f
-    val documentLabelValueSpacing = profileSettings.optString("document_label_value_spacing").toFloatOrNull()?.coerceIn(0f, 24f) ?: 3f
-    val contentAlignment = when (profileSettings.optString("profile_content_alignment", "center").lowercase()) {
-        "start" -> Alignment.Start
-        "end" -> Alignment.End
-        else -> Alignment.CenterHorizontally
-    }
-    val photoAlignment = when (profileSettings.optString("profile_photo_alignment", "center").lowercase()) {
-        "start" -> Alignment.Start
-        "end" -> Alignment.End
-        else -> Alignment.CenterHorizontally
-    }
-    val documentCardAlignment = when (profileSettings.optString("document_card_alignment", "start").lowercase()) {
-        "center" -> Alignment.CenterHorizontally
-        "end" -> Alignment.End
-        else -> Alignment.Start
-    }
-    val documentFieldAlignment = when (profileSettings.optString("document_field_alignment", "start").lowercase()) {
-        "center" -> Alignment.CenterHorizontally
-        "end" -> Alignment.End
-        else -> Alignment.Start
-    }
     val profile = root.optJSONObject("profile") ?: JSONObject()
-    val residentId = root.optJSONObject("resident_id") ?: JSONObject()
-    val localizedName = if (appLanguage == "ar") profile.optString("name_ar").ifBlank { residentId.optString("name_ar") } else profile.optString("name_en").ifBlank { residentId.optString("name_en") }
-    val name = localizedName.ifBlank { profile.optString("name") }.ifBlank { residentId.optString("name") }.ifBlank { loginName }.ifBlank { "—" }
-    val idNumber = profile.optString("id_number").ifBlank { residentId.optString("number") }.ifBlank { "—" }
-    val photoUrl = profile.optString("profile_image_url")
+    val passport = root.optJSONObject("passport") ?: JSONObject()
+    val resident = root.optJSONObject("resident_id") ?: JSONObject()
     val details = profile.optJSONObject("details") ?: JSONObject()
-    val company = root.optJSONObject("company") ?: JSONObject()
-    val companyName = if (appLanguage == "ar") company.optString("name_ar").ifBlank { company.optString("name_en") } else company.optString("name_en").ifBlank { company.optString("name_ar") }
-    val companyRegistration = if (appLanguage == "ar") company.optString("registration_number_ar").ifBlank { company.optString("registration_number") } else company.optString("registration_number").ifBlank { company.optString("registration_number_ar") }
-    val digitalNationality = localizedDocumentValue(residentId, "nationality").ifBlank { details.optString("nationality") }
-    var showDigitalId by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize().background(profileBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(profileSectionSpacing.dp)) {
-        item { Text(uiText(content, "profile_title", "Profile"), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-        item {
-            Surface(color = profileCardColor, shape = RoundedCornerShape(profileCardRadius.dp), modifier = Modifier.fillMaxWidth().wrapContentWidth(contentAlignment).fillMaxWidth(profileCardWidth).heightIn(min = profileCardMinHeight.dp)) {
-                Column(Modifier.fillMaxWidth().padding(profileCardPadding.dp), horizontalAlignment = contentAlignment) {
-                    if (profileSettings.optBoolean("show_profile_photo", true)) Surface(color = Color.White.copy(alpha = .18f), shape = RoundedCornerShape(64.dp), modifier = Modifier.align(photoAlignment).size(profilePhotoSize.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(profilePhotoSize.dp))
-                            else Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size((profilePhotoSize * .58f).dp))
-                        }
-                    }
-                    Spacer(Modifier.height(profilePhotoNameSpacing.dp))
-                    Text(name, fontSize = profileNameSize.sp, fontWeight = FontWeight.Bold, color = profileTextColor)
-                    if (profileSettings.optBoolean("show_profile_username", true)) Text(username, color = profileSubtitleColor, fontSize = 13.sp)
-                    Spacer(Modifier.height(profileNameIdSpacing.dp))
-                    if (profileSettings.optBoolean("show_profile_id_number", true)) Surface(color = Color.White.copy(alpha = .14f), shape = RoundedCornerShape(12.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Badge, null, tint = Color.White)
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(uiText(content, "profile_id_number", "ID Number"), color = Color.White.copy(alpha = .75f), fontSize = 11.sp)
-                                Text(idNumber, color = Color.White, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (profileSettings.optBoolean("show_profile_details", true)) item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-        val profileOrder = profileSettings.optString("section_order", "passport,resident_id,details,digital_id").split(",").map { it.trim().lowercase() }
-        profileOrder.forEach { section ->
-            when (section) {
-                "passport" -> if (profileSettings.optBoolean("show_passport", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_passport_title", "My Passport"), root.optJSONObject("passport") ?: JSONObject(), content, Icons.Default.MenuBook, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight, rowSpacing = documentRowSpacing, columnSpacing = documentColumnSpacing, labelValueSpacing = documentLabelValueSpacing, cardAlignment = documentCardAlignment, fieldAlignment = documentFieldAlignment)
-                }
-                "resident_id" -> if (profileSettings.optBoolean("show_resident_id", true)) item {
-                    DocumentProfileCard(uiText(content, "profile_resident_id_title", "My Resident ID"), root.optJSONObject("resident_id") ?: JSONObject(), content, Icons.Default.Badge, showImage = true, cardColorHex = documentCardColor, headerColorHex = documentHeaderColor, textColorHex = documentTextColor, cornerRadius = documentCardRadius, innerPadding = documentCardPadding, cardWidth = documentCardWidth, fieldColumns = documentFieldColumns, imageHeight = documentImageHeight, rowSpacing = documentRowSpacing, columnSpacing = documentColumnSpacing, labelValueSpacing = documentLabelValueSpacing, cardAlignment = documentCardAlignment, fieldAlignment = documentFieldAlignment)
-                }
-                "details" -> if (profileSettings.optBoolean("show_profile_details", true)) {
-                    item { Text(uiText(content, "profile_details_heading", "Personal Information"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(detailsRowSpacing.dp)) {
-                            ProfileInfoRow(Icons.Default.PersonOutline, uiText(content, "profile_display_name", "Full Name"), name, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons)
-                            ProfileInfoRow(Icons.Default.Badge, uiText(content, "profile_id_number", "ID Number"), idNumber, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons)
-                            ProfileInfoRow(Icons.Default.AccountCircle, uiText(content, "profile_username", "Username"), username, detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons)
-                            if (details.length() > 0) {
-                                val keys = details.keys().asSequence().filter { !it.endsWith("_ar") && !it.endsWith("_en") }.toList()
-                                keys.forEach { key -> ProfileInfoRow(Icons.Default.Info, human(key), localizedString(details, key), detailsCardColor, detailsCardRadius, detailsCardPadding, detailsFieldAlignment, showDetailsIcons) }
-                            }
-                        }
-                    }
-                }
-                "digital_id" -> if (profileSettings.optBoolean("show_digital_id", true)) item {
-                    Text(uiText(content, "profile_digital_id", "Digital ID"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Surface(onClick = { showDigitalId = true }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(), shadowElevation = 2.dp) {
-                        Column(Modifier.padding(16.dp)) {
-                            DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth(digitalIdWidth), digitalIdColor, digitalIdRadius, digitalIdPadding)
-                            Spacer(Modifier.height(10.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(8.dp))
-                                Text(uiText(content, "profile_view_digital_id", "View Digital ID"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                Icon(Icons.Default.OpenInFull, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-            }
+    val name = (if (appLanguage == "ar") profile.optString("name_ar").ifBlank { resident.optString("name_ar") } else profile.optString("name_en").ifBlank { resident.optString("name_en") }).ifBlank { profile.optString("name") }.ifBlank { resident.optString("name") }.ifBlank { loginName }.ifBlank { "—" }
+    val idNumber = profile.optString("id_number").ifBlank { resident.optString("number") }.ifBlank { "—" }
+    val photoUrl = profile.optString("profile_image_url")
+    val mint = Color(0xFF9EDCC6); val green = Color(0xFF00663D); val dark = Color(0xFF191919); val card = Color(0xFF303536)
+    val ar = appLanguage == "ar"
+    fun value(data: JSONObject, key: String) = localizedDocumentValue(data, key).ifBlank { "—" }
+    @Composable fun top(title: String) {
+        Row(Modifier.fillMaxWidth().background(green).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onPageChange(if (page == "dashboard") "dashboard" else if (page == "profile") "dashboard" else "profile") }) { Icon(Icons.Default.ArrowBack, "Back", tint = mint) }
+            Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium)
         }
     }
-    if (showDigitalId) AlertDialog(
-        onDismissRequest = { showDigitalId = false },
-        title = { Text(uiText(content, "profile_digital_id", "Digital ID")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DigitalIdentityPreview(name, idNumber, photoUrl, digitalNationality, companyName, companyRegistration, content, Modifier.fillMaxWidth(), digitalIdColor, digitalIdRadius, digitalIdPadding)
-                Text(uiText(content, "digital_id_preview_notice", "Independent app preview generated from your saved profile data; not an official government credential."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+    when (page) {
+        "dashboard" -> LazyColumn(Modifier.fillMaxSize().background(dark)) {
+            item {
+                Row(Modifier.fillMaxWidth().background(green).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("AV", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = {}) { Icon(Icons.Default.Search, "Search", tint = mint) }
+                    IconButton(onClick = { onPageChange("personal") }) { Icon(Icons.Default.Settings, "Settings", tint = mint) }
+                    IconButton(onClick = {}) { Icon(Icons.Default.NotificationsNone, "Notifications", tint = mint) }
+                }
             }
-        },
-        confirmButton = { TextButton(onClick = { showDigitalId = false }) { Text(uiText(content, "Close", "Close")) } }
-    )
+            item {
+                Surface(color = card, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onPageChange("profile") }) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(58.dp)) else Icon(Icons.Default.Person, null, tint = mint, modifier = Modifier.size(48.dp))
+                        Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text(name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold); Text((if (ar) "رقم الهوية: " else "ID No.: ") + idNumber, color = Color.LightGray, fontSize = 15.sp) }
+                        Icon(Icons.Default.ChevronRight, null, tint = mint)
+                    }
+                }
+            }
+            item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp).background(Color(0xFF00543B), RoundedCornerShape(14.dp)).padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Chat, null, tint = mint); Spacer(Modifier.width(10.dp)); Text(if (ar) "شاركنا رأيك" else "Take a Quick Survey", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+                    Text(if (ar) "ساعدنا على تحسين تجربتك مع AV Aviation." else "Share your experience with AV Aviation to help us improve.", color = Color.LightGray, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
+                    TextButton(onClick = {}) { Text(if (ar) "ابدأ الاستبيان" else "Start Survey", color = mint, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End) }
+                }
+            }
+            item { Text(if (ar) "مستنداتي الرقمية" else "My Digital Documents", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+            item {
+                Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onPageChange("resident") }) {
+                    Column {
+                        Row(Modifier.fillMaxWidth().background(Color(0xFF45494A)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Badge, null, tint = mint); Spacer(Modifier.width(10.dp)); Text(if (ar) "ملف AV Aviation الرقمي" else "AV Aviation Digital Profile", color = Color.White, fontWeight = FontWeight.SemiBold) }
+                        Text(if (ar) "هذه معاينة بيانات داخل التطبيق وليست وثيقة حكومية." else "This is an AV Aviation profile preview, not an official government document.", color = Color.LightGray, fontSize = 14.sp, modifier = Modifier.padding(14.dp))
+                    }
+                }
+            }
+            item { Text(if (ar) "الوصول السريع" else "Quick Access", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().background(green).padding(16.dp)) }
+            item {
+                Column(Modifier.fillMaxWidth().background(green).padding(horizontal = 16.dp).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().clickable { onPageChange("profile") }) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Person, null, tint = mint, modifier = Modifier.size(32.dp)); Spacer(Modifier.width(14.dp)); Column { Text(if (ar) "ملفي الشخصي" else "My Profile", color = Color.White, fontWeight = FontWeight.Bold); Text(if (ar) "عرض وتحديث معلوماتك" else "View and update your profile", color = Color.LightGray) } }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf((if (ar) "خدمات التوثيق" else "Authentication Services") to Icons.Default.Fingerprint, (if (ar) "سفر الزوار" else "Visitor Travel") to Icons.Default.Map).forEach { pair ->
+                            Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(110.dp)) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.Center) { Icon(pair.second, null, tint = mint, modifier = Modifier.size(30.dp)); Spacer(Modifier.height(8.dp)); Text(pair.first, color = Color.White, maxLines = 2) } }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf((if (ar) "جواز السفر" else "My Passport") to Icons.Default.MenuBook, (if (ar) "هوية المقيم" else "My Resident ID") to Icons.Default.Badge).forEachIndexed { index, pair ->
+                            Surface(color = card, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(110.dp).clickable { onPageChange(if (index == 0) "passport" else "resident") }) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.Center) { Icon(pair.second, null, tint = mint, modifier = Modifier.size(30.dp)); Spacer(Modifier.height(8.dp)); Text(pair.first, color = Color.White, maxLines = 2) } }
+                        }
+                    }
+                }
+            }
+        }
+        "profile" -> LazyColumn(Modifier.fillMaxSize().background(dark), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            item { top(if (ar) "ملفي الشخصي" else "My Profile") }
+            item {
+                Column(Modifier.fillMaxWidth().background(green).padding(bottom = 1.dp)) {
+                    Surface(color = card, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(top = 30.dp, bottom = 18.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(86.dp)) else Icon(Icons.Default.Person, null, tint = mint, modifier = Modifier.size(72.dp))
+                            Spacer(Modifier.height(12.dp)); Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+                            Text((if (ar) "رقم الهوية: " else "ID No. ") + idNumber, color = Color.LightGray, fontSize = 19.sp)
+                            Text(if (ar) "تفاصيلي الشخصية  ›" else "My Personal Details  ›", color = mint, fontSize = 19.sp, modifier = Modifier.clickable { onPageChange("personal") }.padding(top = 24.dp))
+                        }
+                    }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    listOf((if (ar) "جواز سفري" else "My Passport") to Icons.Default.MenuBook, (if (ar) "هوية المقيم" else "My Resident ID") to Icons.Default.Badge).forEachIndexed { index, pair ->
+                        Surface(color = card, shape = RoundedCornerShape(16.dp), modifier = Modifier.weight(1f).height(150.dp).clickable { onPageChange(if (index == 0) "passport" else "resident") }) { Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center) { Icon(pair.second, null, tint = mint, modifier = Modifier.size(38.dp)); Spacer(Modifier.height(10.dp)); Text(pair.first, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold) } }
+                    }
+                }
+            }
+            item { ProfileMenuRow(if (ar) "تأشيرتي" else "My Visa", Icons.Default.Description) { onPageChange("personal") } }
+            item { ProfileMenuRow(if (ar) "رخصة القيادة" else "My Driving License", Icons.Default.CreditCard) { onPageChange("personal") } }
+            item { ProfileMenuRow(if (ar) "سجلات السفر" else "My Travel Records", Icons.Default.Flight) { onPageChange("personal") } }
+            item { ProfileMenuRow(if (ar) "بيانات العمل" else "Work Details", Icons.Default.Group) { onPageChange("personal") } }
+        }
+        "passport", "resident" -> {
+            val isPassport = page == "passport"; val data = if (isPassport) passport else resident
+            val title = if (ar) { if (isPassport) "جواز السفر" else "هوية المقيم" } else if (isPassport) "My Passport" else "My Resident ID"
+            LazyColumn(Modifier.fillMaxSize().background(dark), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                item { top(title) }
+                item {
+                    Surface(color = card, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) { Icon(if (isPassport) Icons.Default.MenuBook else Icons.Default.Badge, null, tint = mint, modifier = Modifier.size(38.dp)); Spacer(Modifier.width(14.dp)); Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+                            HorizontalDivider(color = Color.DarkGray)
+                            val fields = if (isPassport) listOf("number" to (if (ar) "رقم الجواز" else "Passport Number"), "type" to (if (ar) "النوع" else "Type"), "issue_date" to (if (ar) "تاريخ الإصدار" else "Issuing Date"), "expiry_date" to (if (ar) "تاريخ الانتهاء" else "Expiry Date"), "issuing_city" to (if (ar) "مدينة الإصدار" else "Issuing City"), "status" to (if (ar) "الحالة" else "Status")) else listOf("number" to (if (ar) "رقم الإقامة" else "Resident ID Number"), "version" to (if (ar) "الإصدار" else "ID Version"), "issue_date" to (if (ar) "تاريخ الإصدار" else "Issuing Date"), "expiry_date" to (if (ar) "تاريخ الانتهاء" else "Expiry Date"))
+                            fields.forEach { (key, label) -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { Text(label, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(if (key == "type" || key == "version" || key == "issuing_city" || key == "status") data.optString(key).ifBlank { "—" } else value(data, key), color = Color.LightGray, fontSize = 18.sp) } }
+                            Text(if (ar) "المعلومات المعروضة محفوظة في ملف AV Aviation." else "Information displayed is saved in your AV Aviation profile.", color = mint, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+        else -> LazyColumn(Modifier.fillMaxSize().background(dark), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item { top(if (ar) "تفاصيلي الشخصية" else "My Personal Details") }
+            item {
+                Surface(color = card, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) { if (photoUrl.isNotBlank()) RemoteProfileImage(photoUrl, "Profile photo", Modifier.size(42.dp)) else Icon(Icons.Default.PersonOutline, null, tint = mint); Spacer(Modifier.width(10.dp)); Text(if (ar) "البيانات الشخصية" else "Personal Details", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
+                        HorizontalDivider(color = Color.DarkGray)
+                        val labels = linkedMapOf("name" to (if (ar) "الاسم" else "Name"), "birth_city" to (if (ar) "مدينة الميلاد" else "Birth City"), "birth_country" to (if (ar) "بلد الميلاد" else "Birth Country/Region"), "date_of_birth" to (if (ar) "تاريخ الميلاد" else "Date of Birth"), "marital_status" to (if (ar) "الحالة الاجتماعية" else "Marital Status"), "sponsorship_transfers" to (if (ar) "عدد نقلات الكفالة" else "No. of sponsorship transfers"), "religion" to (if (ar) "الديانة" else "Religion"), "work_permit" to (if (ar) "تصريح العمل" else "Work Permit"), "biometrics_collected" to (if (ar) "البيانات الحيوية" else "Biometrics Collected"), "travel_status" to (if (ar) "حالة السفر" else "Travel Status"))
+                        labels.forEach { (key, label) -> val v = if (key == "name") name else localizedString(details, key).ifBlank { details.optString(key) }; Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold); Text(v.ifBlank { "—" }, color = Color.LightGray, fontSize = 15.sp) } }
+                    }
+                }
+            }
+            listOf(if (ar) "بيانات الكفيل" else "Sponsor Details", if (ar) "التأمين الصحي" else "Health Insurance", if (ar) "تفاصيل الحج" else "Hajj Details").forEach { label -> item { ProfileMenuRow(label, Icons.Default.Info) {} } }
+        }
+    }
 }
 
+@Composable private fun ProfileMenuRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Surface(color = Color(0xFF303536), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp).clickable(onClick = onClick)) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = Color(0xFF9EDCC6)); Spacer(Modifier.width(14.dp)); Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+    }
+}
 
 @Composable private fun DigitalIdentityPreview(
     name: String,
