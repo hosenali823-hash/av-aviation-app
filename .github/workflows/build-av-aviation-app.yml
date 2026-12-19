@@ -7,6 +7,10 @@ on:
         description: "Optional HTTPS URL of the custom launcher icon (PNG/JPEG/WebP, max 3 MB)"
         required: false
         type: string
+      app_name:
+        description: "Launcher app name from Generator"
+        required: false
+        type: string
   push:
     branches: [main]
 
@@ -56,6 +60,20 @@ jobs:
             convert /tmp/av-launcher-icon -auto-orient -thumbnail "${pixels}x${pixels}" -gravity center -background none -extent "${pixels}x${pixels}" "app/src/main/res/mipmap-$density/ic_launcher.png"
           done
           sed -i 's|android:icon="@drawable/ic_av_aviation"|android:icon="@mipmap/ic_launcher"|' app/src/main/AndroidManifest.xml
+
+      - name: Apply published app name
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+        run: |
+          python3 - <<'PY'
+          import os, html
+          name = os.environ.get("APP_NAME", "").strip() or "AV Aviation"
+          if len(name) > 35 or any(ch in name for ch in '<>"\\\\/'):
+              raise SystemExit("App name must be 1-35 safe characters.")
+          os.makedirs("app/src/main/res/values", exist_ok=True)
+          with open("app/src/main/res/values/app_name.xml", "w", encoding="utf-8") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\\n<resources><string name="app_name">' + html.escape(name) + '</string></resources>\\n')
+          PY
 
       - name: Build APK
         run: gradle assembleDebug
